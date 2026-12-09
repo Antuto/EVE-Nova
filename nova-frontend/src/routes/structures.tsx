@@ -3,8 +3,25 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Building2, Search } from "lucide-react";
 import { api } from "@/api/client";
+import type { StructuresResponse } from "@/api/types";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { demoGraph } from "@/demo/data";
+import { isDemoMode } from "@/demo/mode";
+
+/** Demo payload so the page renders sample structures without a backend. */
+const demoStructures: StructuresResponse = {
+  structures: demoGraph.structures,
+  maps: [
+    {
+      id: demoGraph.map.id,
+      slug: demoGraph.map.slug,
+      name: demoGraph.map.name,
+      description: null,
+      scope: null,
+    },
+  ],
+};
 
 /**
  * Structures page (Phase 7) — every structure anchored in a system of a map the
@@ -12,26 +29,32 @@ import { cn } from "@/lib/utils";
  * owning map so the structure can be located on the canvas.
  */
 export function StructuresPage() {
-  const query = useQuery({ queryKey: ["structures"], queryFn: api.structures });
+  const demo = isDemoMode();
+  const query = useQuery({
+    queryKey: ["structures"],
+    queryFn: api.structures,
+    enabled: !demo,
+  });
+  const data = demo ? demoStructures : query.data;
   const [search, setSearch] = useState("");
   const [mapFilter, setMapFilter] = useState<string>("");
 
   const mapNameBySlug = useMemo(() => {
     const m = new Map<string, string>();
-    for (const map of query.data?.maps ?? []) m.set(map.slug, map.name);
+    for (const map of data?.maps ?? []) m.set(map.slug, map.name);
     return m;
-  }, [query.data]);
+  }, [data]);
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return (query.data?.structures ?? []).filter((st) => {
+    return (data?.structures ?? []).filter((st) => {
       if (mapFilter && st.map_slug !== mapFilter) return false;
       if (!q) return true;
       return [st.name, st.structure_type, st.owner_name, st.owner_ticker, st.solar_system_name]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
-  }, [query.data, search, mapFilter]);
+  }, [data, search, mapFilter]);
 
   return (
     <div className="mx-auto max-w-6xl p-8">
@@ -58,7 +81,7 @@ export function StructuresPage() {
           className="rounded-md border border-nova-border bg-nova-bg px-2 py-1.5 text-sm outline-none focus:border-nova-accent"
         >
           <option value="">All maps</option>
-          {(query.data?.maps ?? []).map((m) => (
+          {(data?.maps ?? []).map((m) => (
             <option key={m.id} value={m.slug}>
               {m.name}
             </option>
@@ -66,14 +89,14 @@ export function StructuresPage() {
         </select>
       </div>
 
-      {query.isLoading && <p className="text-sm text-nova-muted">Loading structures…</p>}
-      {query.isError && (
+      {!demo && query.isLoading && <p className="text-sm text-nova-muted">Loading structures…</p>}
+      {!demo && query.isError && (
         <p className="text-sm text-nova-danger">
           Failed to load structures: {(query.error as Error)?.message}
         </p>
       )}
 
-      {query.data && rows.length === 0 && (
+      {data && rows.length === 0 && (
         <Card>
           <div className="flex flex-col items-center gap-2 py-10 text-center text-sm text-nova-muted">
             <Building2 className="h-8 w-8 opacity-40" />

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useSession } from "@/hooks/use-session";
 import { SessionContext } from "@/hooks/session-context";
@@ -8,7 +9,7 @@ import { MapPage } from "@/routes/map";
 import { StructuresPage } from "@/routes/structures";
 import { CharactersPage } from "@/routes/characters";
 import { mockSession } from "@/demo/mock-session";
-import { isDemoMode } from "@/demo/mode";
+import { isDemoMode, rememberDemoMode } from "@/demo/mode";
 
 /**
  * Root component: resolves the browser session and gates the app.
@@ -23,6 +24,11 @@ import { isDemoMode } from "@/demo/mode";
 export default function App() {
   const session = useSession();
   const demo = isDemoMode();
+
+  // Persist `?demo=1` so client-side navigation keeps demo mode alive.
+  useEffect(() => {
+    if (demo) rememberDemoMode();
+  }, [demo]);
 
   if (session.status === "loading" && !demo) {
     return (
@@ -41,12 +47,30 @@ export default function App() {
       <div className="flex h-full items-center justify-center p-6">
         <div className="text-center">
           <p className="text-sm text-nova-danger">Something went wrong: {session.message}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="mt-3 text-sm text-nova-accent hover:underline"
-          >
-            Retry
-          </button>
+          {import.meta.env.DEV && (
+            <p className="mt-2 text-xs text-nova-muted">
+              Dev server proxies /api to localhost:8000 — start the backend or use demo mode.
+            </p>
+          )}
+          <div className="mt-3 flex items-center justify-center gap-4">
+            <button
+              onClick={() => window.location.reload()}
+              className="text-sm text-nova-accent hover:underline"
+            >
+              Retry
+            </button>
+            {import.meta.env.DEV && (
+              <button
+                onClick={() => {
+                  rememberDemoMode();
+                  window.location.reload();
+                }}
+                className="text-sm text-nova-accent hover:underline"
+              >
+                Open demo mode
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );

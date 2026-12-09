@@ -1,7 +1,8 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { Map, Building2, Users, Settings, Route as RouteIcon, LogOut } from "lucide-react";
+import { Map, Building2, Users, Settings, Route as RouteIcon, LogOut, FlaskConical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SessionResponse } from "@/api/types";
+import { exitDemoMode, isDemoMode } from "@/demo/mode";
 
 interface AppShellProps {
   session: SessionResponse;
@@ -67,13 +68,27 @@ export function AppShell({ session }: AppShellProps) {
               </p>
             </div>
           </div>
-          <a
-            href="/auth/signout"
-            className="flex items-center gap-2 rounded-md px-3 py-1.5 text-xs text-nova-muted transition-colors hover:bg-nova-surface-2 hover:text-nova-danger"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign out
-          </a>
+          {isDemoMode() ? (
+            <button
+              onClick={() => {
+                exitDemoMode();
+                window.location.reload();
+              }}
+              className="flex items-center gap-2 rounded-md px-3 py-1.5 text-xs text-nova-muted transition-colors hover:bg-nova-surface-2 hover:text-nova-warning"
+              title="Leave demo mode (sample data)"
+            >
+              <FlaskConical className="h-3.5 w-3.5" />
+              Exit demo
+            </button>
+          ) : (
+            <a
+              href="/auth/signout"
+              className="flex items-center gap-2 rounded-md px-3 py-1.5 text-xs text-nova-muted transition-colors hover:bg-nova-surface-2 hover:text-nova-danger"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign out
+            </a>
+          )}
         </div>
       </aside>
 
