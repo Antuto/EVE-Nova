@@ -68,7 +68,8 @@
 - [x] `docker/nginx/nova.conf` : sert le SPA + proxy `/api` (SSE: no-buffer), `/auth`, `/live` vers `wanderer:8000`
 - [x] Ajouter `nova-web` (:3000) au compose, réseau `frontend`
 - [x] **Build local validé :** `npm install` + `npm run build` → `tsc` OK, bundle 242 kB (77 kB gzip)
-- [ ] **Critère de fin :** `http://localhost:3000` affiche le shell EVE Nova, login SSO fonctionnel, données réelles affichées *(shell à déployer + confirmer ; SSO = prérequis user)*
+- [x] **Shell déployé + servi :** `http://localhost:3000` → 200, title « EVE Nova », assets JS/CSS → 200, proxy `/api/spa/*` → backend (401 sans session) — validé via curl sur `nova-docker`
+- [ ] **Critère de fin complet :** shell affiché dans un navigateur + login SSO fonctionnel + données réelles *(shell déployé ; validation navigateur + SSO = prérequis user : `WEB_APP_URL` → origine SPA + callback `:3000/auth/eve/callback` à enregistrer chez EVE)*
 
 ## Phase 5 — Carte interactive
 **Objectif :** la carte EVE Nova est fonctionnelle et aussi belle que l'original, en mieux.
@@ -117,6 +118,7 @@
 - [ ] États vides / chargement / erreur partout
 - [ ] Responsive (desktop d'abord, mobile correct)
 - [ ] Healthchecks dans compose, redémarrage auto
+- [ ] **Sécurité deps SPA :** `npm audit` remonte react-router 6.x (high : open redirect / ReDoS — faible risque ici, pas de SSR + chemins contrôlés) et esbuild ≤0.24.2 (moderate — dev-server uniquement). Prévoir montée react-router → 7.18.7+ et vite → 8 (breaking) dans un commit dédié, puis revalider le build.
 - [ ] Variables d'environnement documentées (README)
 - [ ] Nettoyage : retirer les LiveViews devenues inutiles (ou les garder en backup `/legacy`)
 - [ ] README EVE Nova : démarrage en 3 commandes
