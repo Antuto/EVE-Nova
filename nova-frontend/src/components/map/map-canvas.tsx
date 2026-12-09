@@ -4,6 +4,7 @@ import {
   BackgroundVariant,
   Controls,
   MiniMap,
+  Position,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -12,11 +13,13 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { SystemNode, type SystemNodeData } from "./system-node";
+import { SystemEdge, type SystemEdgeData } from "./system-edge";
 import type { MapGraphResponse, MapStructure } from "@/api/types";
-import { CONNECTION_COLORS, getSystemColor } from "@/lib/map-classes";
+import { NODE_HEIGHT, NODE_WIDTH, getSystemColor } from "@/lib/map-classes";
 
-/** react-flow node registry (custom system node; edges use the built-in straight type). */
+/** react-flow registries (custom nodal system node + legacy-style edge). */
 const nodeTypes = { system: SystemNode };
+const edgeTypes = { system: SystemEdge };
 
 interface BuildOptions {
   /** When set, edges touching this system are highlighted. */
@@ -25,20 +28,72 @@ interface BuildOptions {
   hiddenSolarSystemIds: Set<number>;
 }
 
+interface PlacedNode {
+  x: number;
+  y: number;
+}
+
+/**
+ * Port of the legacy `getParams`/`getEdgeParams` (map/utils.ts): pick the side of
+ * each node the edge should leave from — Top/Bottom when the nodes' horizontal
+ * spans overlap, otherwise Left/Right towards the other node — and compute the
+ * anchor point on that side.
+ */
+function segmentsIntersect(a1: number, a2: number, b1: number, b2: number): boolean {
+  const [minA, maxA] = a1 < a2 ? [a1, a2] : [a2, a1];
+  const [minB, maxB] = b1 < b2 ? [b1, b2] : [b2, b1];
+  return maxA >= minB && maxB >= minA;
+}
+
+function getEdgeParams(from: PlacedNode, to: PlacedNode) {
+  const fromCenter = { x: from.x + NODE_WIDTH / 2, y: from.y + NODE_HEIGHT / 2 };
+  const toCenter = { x: to.x + NODE_WIDTH / 2, y: to.y + NODE_HEIGHT / 2 };
+
+  let position: Position;
+  if (
+    segmentsIntersect(from.x - 10, from.x + NODE_WIDTH + 10, to.x, to.x + NODE_WIDTH)
+  ) {
+    position = fromCenter.y > toCenter.y ? Position.Top : Position.Bottom;
+  } else {
+    position = fromCenter.x > toCenter.x ? Position.Left : Position.Right;
+  }
+
+  let x = fromCenter.x;
+  let y = fromCenter.y;
+  switch (position) {
+    case Position.Left:
+      x = from.x;
+      break;
+    case Position.Right:
+      x = from.x + NODE_WIDTH;
+      break;
+    case Position.Top:
+      y = from.y;
+      break;
+    case Position.Bottom:
+      y = from.y + NODE_HEIGHT;
+      break;
+  }
+
+  return { x, y, position };
+}
+
 /**
  * Convert a map graph payload into react-flow nodes + edges.
  *
  * - Only `visible`, non-filtered systems become nodes; connections whose endpoints
  *   aren't on the map are skipped.
- * - Edges are styled by connection type (wormhole / gate / bridge) and highlighted
- *   when they touch the selected system.
+ * - Edge anchor points/sides are computed legacy-style (see `getEdgeParams`) and
+ *   handed to `SystemEdge` for rendering.
  * - Structures are grouped per system and attached to the node data (marker + panel).
  */
 function buildGraph(graph: MapGraphResponse, { selectedSystemId, hiddenSolarSystemIds }: BuildOptions) {
   const ssidToId = new Map<number, string>();
+  const placed = new Map<number, PlacedNode>();
   for (const s of graph.systems) {
     if (s.visible && !hiddenSolarSystemIds.has(s.solar_system_id)) {
       ssidToId.set(s.solar_system_id, s.id);
+      placed.set(s.solar_system_id, { x: s.position_x ?? 0, y: s.position_y ?? 0 });
     }
   }
 
@@ -63,35 +118,37 @@ function buildGraph(graph: MapGraphResponse, { selectedSystemId, hiddenSolarSyst
       },
     }));
 
-  const edges: Edge[] = graph.connections
+  const edges: Edge<SystemEdgeData>[] = graph.connections
     .filter(
       (c) => ssidToId.has(c.solar_system_source) && ssidToId.has(c.solar_system_target),
     )
     .map((c) => {
-      const type = c.type ?? 0;
-      const touchesSelection =
-        selectedSystemId != null &&
-        (ssidToId.get(c.solar_system_source) === selectedSystemId ||
-          ssidToId.get(c.solar_system_target) === selectedSystemId);
-
-      const color = touchesSelection
-        ? CONNECTION_COLORS.highlighted
-        : type === 1
-          ? CONNECTION_COLORS.gate
-          : type === 2
-            ? CONNECTION_COLORS.bridge
-            : CONNECTION_COLORS.wormhole;
+      const source = getEdgeParams(
+        placed.get(c.solar_system_source)!,
+        placed.get(c.solar_system_target)!,
+      );
+      const target = getEdgeParams(
+        placed.get(c.solar_system_target)!,
+        placed.get(c.solar_system_source)!,
+      );
 
       return {
         id: c.id,
         source: ssidToId.get(c.solar_system_source)!,
         target: ssidToId.get(c.solar_system_target)!,
-        type: "straight",
-        selected: touchesSelection,
-        style: {
-          stroke: color,
-          strokeWidth: touchesSelection ? 2.4 : type === 0 ? 1.4 : 2,
-          opacity: touchesSelection ? 1 : 0.75,
+        type: "system",
+        data: {
+          sx: source.x,
+          sy: source.y,
+          tx: target.x,
+          ty: target.y,
+          sourcePos: source.position,
+          targetPos: target.position,
+          type: c.type ?? 0,
+          time_status: c.time_status,
+          mass_status: c.mass_status,
+          ship_size_type: c.ship_size_type,
+          wormhole_type: c.wormhole_type,
         },
       };
     });
@@ -149,6 +206,7 @@ function CanvasInner({ graph, selectedSystemId, onSelectSystem, hiddenSolarSyste
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
+      edgeTypes={edgeTypes}
       onNodeClick={onNodeClick}
       onPaneClick={() => onSelectSystem(null)}
       fitView

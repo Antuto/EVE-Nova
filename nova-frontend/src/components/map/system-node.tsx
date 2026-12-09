@@ -2,99 +2,151 @@ import { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { cn } from "@/lib/utils";
 import type { MapStructure, MapSystem } from "@/api/types";
-import { getClassInfo, STATUS_COLORS } from "@/lib/map-classes";
+import {
+  EFFECT_COLORS,
+  NODE_HEIGHT,
+  NODE_STYLE,
+  NODE_WIDTH,
+  STATUS_NODE_STYLES,
+  WORMHOLE_CLASS_COLORS,
+  getClassTitleColor,
+  getWormholeClassShort,
+  isWormholeSpace,
+} from "@/lib/map-classes";
 
 export interface SystemNodeData extends Record<string, unknown> {
   system: MapSystem;
-  /** Resolved node fill colour (see `getSystemColor`). */
+  /** Resolved node accent colour (see `getSystemColor`), used by the minimap. */
   color: string;
   /** Structures anchored in this system. */
   structures: MapStructure[];
 }
 
+/** Invisible side handles (legacy nodes carry Top/Right/Bottom/Left handles). */
+const HANDLE_STYLE = { opacity: 0, width: 5, height: 5 } as const;
+
 /**
- * Custom react-flow node for a solar system.
- *
- * The node box is just the 16px circle so the circle sits exactly on
- * `position_x/position_y`; the label and chips are absolutely positioned so they
- * don't shift the anchor. Two invisible, centre-placed handles let edges connect
- * node-to-node (centre → centre) like a graph rather than a left→right flow.
+ * Custom react-flow node for a solar system — a faithful port of the legacy
+ * `SolarSystemNodeDefault`: a 130×34 dark box (#202020, pastel-blue border, 5px
+ * radius) with a head row (class title, system name, statics, effect square) and
+ * a bottom row (custom name / security, status icons), tinted by status and
+ * highlighted pink when selected.
  */
 export const SystemNode = memo(function SystemNode({ data, selected }: NodeProps) {
-  const { system, color, structures } = data as SystemNodeData;
+  const { system, structures } = data as SystemNodeData;
   const status = system.status ?? 0;
-  const statusColor = STATUS_COLORS[status] ?? "transparent";
-  const hasStatus = statusColor !== "transparent";
-  const classInfo = getClassInfo(system.system_class);
-  const structureCount = structures.length;
-  const label =
-    system.name ?? system.solar_system_name ?? `#${system.solar_system_id}`;
+  const statusStyle = STATUS_NODE_STYLES[status] ?? {};
+  const classId = system.system_class;
+  const isWh = isWormholeSpace(classId);
+  const titleColor = getClassTitleColor(classId, system.security);
+  const classShort = getWormholeClassShort(classId) ?? system.class_title ?? null;
+  const name = system.solar_system_name ?? system.name ?? `#${system.solar_system_id}`;
+  const effectColor = system.effect_name ? EFFECT_COLORS[system.effect_name] : undefined;
+  const statics = (system.static_classes ?? []).filter(
+    (n) => n != null && getWormholeClassShort(n) != null,
+  );
 
   return (
-    <div className="relative h-4 w-4">
-      {/* Centre-placed invisible handles (graph-style connections). */}
-      <Handle
-        type="target"
-        position={Position.Top}
-        className="!opacity-0"
-        style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}
-      />
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        className="!opacity-0"
-        style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}
-      />
+    <div className="relative" style={{ width: NODE_WIDTH, height: NODE_HEIGHT }}>
+      {/* Side handles for edge anchoring (invisible; edges compute their own paths). */}
+      <Handle type="target" position={Position.Top} style={{ ...HANDLE_STYLE, left: "50%", top: 0 }} />
+      <Handle type="target" position={Position.Left} style={{ ...HANDLE_STYLE, left: 0, top: "50%" }} />
+      <Handle type="source" position={Position.Bottom} style={{ ...HANDLE_STYLE, left: "50%", bottom: 0 }} />
+      <Handle type="source" position={Position.Right} style={{ ...HANDLE_STYLE, right: 0, top: "50%" }} />
 
-      {/* Soft glow behind the node. */}
-      <div
-        className="absolute -inset-1.5 rounded-full"
-        style={{ backgroundColor: color, opacity: 0.18 }}
-      />
-
-      {/* The system circle. Status ring via box-shadow; selection scales it up. */}
-      <div
-        className={cn(
-          "absolute inset-0 rounded-full transition-transform duration-150",
-          selected ? "scale-125" : "scale-100",
-        )}
-        style={{
-          backgroundColor: color,
-          boxShadow: hasStatus
-            ? `0 0 0 2px ${statusColor}, 0 0 10px ${color}55`
-            : `0 0 0 1.5px rgba(255,255,255,0.25), 0 0 10px ${color}44`,
-        }}
-      />
-
-      {/* Structure marker (orange diamond, top-right). */}
-      {structureCount > 0 && (
+      {/* Structure bookmark (sits above the box, legacy-bookmark style). */}
+      {structures.length > 0 && (
         <div
-          className="absolute -right-2 -top-2 h-2 w-2 rotate-45 rounded-[1px]"
-          style={{ backgroundColor: "#f5a623", boxShadow: "0 0 6px #f5a62388" }}
-          title={`${structureCount} structure${structureCount > 1 ? "s" : ""}`}
-        />
-      )}
-
-      {/* System name (below the circle). */}
-      <div
-        className={cn(
-          "absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[11px] leading-none",
-          selected ? "font-semibold text-white" : "text-nova-text/85",
-        )}
-        style={{ textShadow: "0 1px 3px rgba(0,0,0,0.9)" }}
-      >
-        {label}
-      </div>
-
-      {/* Class chip (e.g. C3 / HS) under the name. */}
-      {classInfo && (
-        <div
-          className="absolute left-1/2 top-full mt-3.5 -translate-x-1/2 whitespace-nowrap text-[9px] font-semibold leading-none"
-          style={{ color, textShadow: "0 1px 3px rgba(0,0,0,0.9)" }}
+          className="absolute -top-3 right-1 z-10 rounded-t-[4px] px-1 text-[8px] font-bold leading-[11px] text-white"
+          style={{ backgroundColor: "#b45309", textShadow: "0 1px 0 rgba(0,0,0,0.4)" }}
+          title={`${structures.length} structure${structures.length > 1 ? "s" : ""} anchored`}
         >
-          {classInfo.short}
+          {structures.length}
         </div>
       )}
+
+      {/* The node box (legacy `.RootCustomNode`). */}
+      <div
+        className={cn("flex h-full w-full flex-col overflow-hidden rounded-[5px] px-[6px] py-[2px] text-[10px] text-white")}
+        style={{
+          backgroundColor: NODE_STYLE.bg,
+          border: `1px solid ${selected ? NODE_STYLE.selectedBorder : (statusStyle.border ?? NODE_STYLE.border)}`,
+          boxShadow: selected ? NODE_STYLE.selectedShadow : NODE_STYLE.shadow,
+          backgroundImage: statusStyle.gradient,
+        }}
+      >
+        {/* Head row: class title, name, statics, effect. */}
+        <div className="flex items-center gap-[3px] text-[11px] font-medium leading-[14px]">
+          {classShort != null && (
+            <span
+              className="shrink-0 text-[11px] font-bold"
+              style={{ color: titleColor, textShadow: "0 1px 0 rgba(0,0,0,0.4)" }}
+            >
+              {classShort}
+            </span>
+          )}
+          <span
+            className="min-w-0 flex-grow overflow-hidden text-ellipsis whitespace-nowrap"
+            style={{ textShadow: "0 1px 0 rgba(0,0,0,0.4)" }}
+            title={name}
+          >
+            {name}
+          </span>
+          {isWh && statics.length > 0 && (
+            <span className="flex shrink-0 gap-[2px] text-[8px]">
+              {statics.map((cid, i) => (
+                <span
+                  key={`${cid}-${i}`}
+                  style={{
+                    color: WORMHOLE_CLASS_COLORS[cid] ?? "#ffffff",
+                    textShadow: "0 1px 0 rgba(0,0,0,0.4)",
+                  }}
+                >
+                  {getWormholeClassShort(cid)}
+                </span>
+              ))}
+            </span>
+          )}
+          {isWh && effectColor && (
+            <span
+              className="-mt-[2px] ml-[1px] h-2 w-2 shrink-0 rounded-[2px] border border-black/40"
+              style={{ backgroundColor: effectColor }}
+              title={system.effect_name ?? undefined}
+            />
+          )}
+        </div>
+
+        {/* Bottom row: custom name / security, status icons. */}
+        <div className="flex h-[15px] items-center justify-between">
+          {system.name ? (
+            <span
+              className="mr-0.5 overflow-hidden text-ellipsis whitespace-nowrap text-blue-300"
+              style={{ textShadow: "0 1px 0 rgba(0,0,0,0.4)" }}
+            >
+              {system.name}
+            </span>
+          ) : !isWh && system.security != null ? (
+            <span
+              className="mr-0.5 overflow-hidden text-ellipsis whitespace-nowrap text-stone-300"
+              style={{ textShadow: "0 1px 0 rgba(0,0,0,0.4)" }}
+            >
+              sec {system.security}
+            </span>
+          ) : (
+            <span />
+          )}
+          <span className="flex items-center gap-0.5 leading-none">
+            {system.locked && (
+              <span className="text-[8px] font-bold text-nova-muted" title="Locked">
+                🔒
+              </span>
+            )}
+            {system.description && (
+              <span className="h-1.5 w-1.5 rounded-full bg-sky-400/80" title="Has description" />
+            )}
+          </span>
+        </div>
+      </div>
     </div>
   );
 });

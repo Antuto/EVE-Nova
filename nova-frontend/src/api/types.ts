@@ -88,6 +88,11 @@ export interface MapSystem {
   security: string | null;
   class_title: string | null;
   statics: string[];
+  /**
+   * Destination wormhole class ids of `statics`, sorted by class id (resolved
+   * backend-side through the wormhole-type `dest`, like the legacy node chips).
+   */
+  static_classes: number[];
   effect_name: string | null;
   is_shattered: boolean | null;
   type_description: string | null;

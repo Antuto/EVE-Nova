@@ -38,6 +38,7 @@ function sys(
     security: null,
     class_title: null,
     statics: [],
+    static_classes: [],
     effect_name: null,
     is_shattered: false,
     type_description: system_class != null ? "Wormhole System" : null,
@@ -49,6 +50,7 @@ function sys(
 const systems: MapSystem[] = [
   // K-space gateway (low-sec) — the classic WH entry point.
   sys("demo-sys-1", 30000142, "Rens", 8, [110, 430], {
+    name: null,
     security: "0.4",
     class_title: "Low Security",
     type_description: "Low Security System",
@@ -56,23 +58,54 @@ const systems: MapSystem[] = [
   }),
   // J-space chain (real names/statics/effects from wormholeSystems.json).
   sys("demo-sys-2", 31002318, "J111613", 2, [300, 300], {
+    status: 1, // "Home" tint, like a base c2
+    name: "Home Base", // custom label shown in the bottom row (legacy style)
     statics: ["E175"],
+    static_classes: [3],
     effect_name: "Cataclysmic Variable",
   }),
-  sys("demo-sys-3", 31001361, "J112747", 3, [480, 420], { statics: ["U210"] }),
+  sys("demo-sys-3", 31001361, "J112747", 3, [480, 420], {
+    name: null,
+    statics: ["U210"],
+    static_classes: [4],
+  }),
   sys("demo-sys-4", 31001677, "J113551", 4, [660, 320], {
+    name: null,
     statics: ["C247", "N766"],
+    static_classes: [2, 5],
     effect_name: "Red Giant",
   }),
-  sys("demo-sys-5", 31001695, "J224754", 4, [850, 430], { statics: ["C247", "N766"] }),
-  sys("demo-sys-6", 31002890, "J114876", 5, [850, 190], { statics: ["N766"] }),
-  sys("demo-sys-7", 31003456, "J115234", 3, [660, 570], { statics: ["V301"] }),
+  sys("demo-sys-5", 31001695, "J224754", 4, [850, 430], {
+    name: null,
+    statics: ["C247", "N766"],
+    static_classes: [2, 5],
+  }),
+  sys("demo-sys-6", 31002890, "J114876", 5, [850, 190], {
+    name: null,
+    statics: ["N766"],
+    static_classes: [6],
+  }),
+  sys("demo-sys-7", 31003456, "J115234", 3, [660, 570], {
+    name: null,
+    statics: ["V301"],
+    static_classes: [1],
+  }),
   sys("demo-sys-8", 31004012, "J116002", 6, [1030, 300], {
+    name: null,
     statics: ["C140"],
+    static_classes: [4],
     effect_name: "Magnetar",
   }),
-  sys("demo-sys-9", 31004567, "J117333", 2, [480, 180], { statics: ["Z142"] }),
-  sys("demo-sys-10", 31005123, "J118444", 5, [1030, 540], { statics: ["N766"] }),
+  sys("demo-sys-9", 31004567, "J117333", 2, [480, 180], {
+    name: null,
+    statics: ["Z142"],
+    static_classes: [3],
+  }),
+  sys("demo-sys-10", 31005123, "J118444", 5, [1030, 540], {
+    name: null,
+    statics: ["N766"],
+    static_classes: [6],
+  }),
 ];
 
 function conn(
@@ -82,6 +115,8 @@ function conn(
   wormhole_type: string,
   type = 0,
   time_status = 0,
+  mass_status = 0,
+  ship_size_type = 0,
 ): MapConnection {
   return {
     id,
@@ -89,8 +124,8 @@ function conn(
     solar_system_target: target,
     type,
     time_status,
-    mass_status: 0,
-    ship_size_type: 0,
+    mass_status,
+    ship_size_type,
     wormhole_type,
     inserted_at: NOW,
     updated_at: NOW,
@@ -99,14 +134,14 @@ function conn(
 
 const connections: MapConnection[] = [
   conn("demo-conn-1", 30000142, 31002318, "J123456"), // Rens → J111613 (static entry)
-  conn("demo-conn-2", 31002318, 31001361, "E175"), // J111613 → J112747
-  conn("demo-conn-3", 31002318, 31004567, "Z142"), // J111613 → J117333
-  conn("demo-conn-4", 31001361, 31001677, "U210"), // J112747 → J113551
-  conn("demo-conn-5", 31001677, 31001695, "C247"), // J113551 → J224754
-  conn("demo-conn-6", 31001677, 31002890, "N766"), // J113551 → J114876
-  conn("demo-conn-7", 31001361, 31003456, "V301"), // J112747 → J115234
-  conn("demo-conn-8", 31001695, 31004012, "C140"), // J224754 → J116002
-  conn("demo-conn-9", 31001695, 31005123, "N766"), // J224754 → J118444
+  conn("demo-conn-2", 31002318, 31001361, "E175", 0, 1), // 1h lifetime (magenta)
+  conn("demo-conn-3", 31002318, 31004567, "Z142", 0, 0, 2), // verge of collapse (red)
+  conn("demo-conn-4", 31001361, 31001677, "U210", 0, 4), // 4h lifetime (violet)
+  conn("demo-conn-5", 31001677, 31001695, "C247", 0, 0, 0, 1), // medium (M badge)
+  conn("demo-conn-6", 31001677, 31002890, "N766", 0, 0, 1), // half mass (gold)
+  conn("demo-conn-7", 31001361, 31003456, "V301", 0, 0, 0, 3), // huge (H badge)
+  conn("demo-conn-8", 31001695, 31004012, "C140", 0, 0, 0, 4), // capital (XL badge)
+  conn("demo-conn-9", 31001695, 31005123, "N766", 2), // ansiblex bridge (dashed green)
 ];
 
 function structure(

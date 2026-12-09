@@ -235,3 +235,130 @@ export const SHIP_SIZE_SHORT: Record<number, string> = {
   3: "H",
   4: "XL",
 };
+
+/**
+ * Legacy node/edge rendering constants — the nodal look of Wanderer
+ * (`SolarSystemNodeDefault.module.scss`, `SolarSystemEdge.module.scss`,
+ * `eve-common-variables.scss`).
+ */
+
+/** Canonical node box size (legacy `convertSystem2Node`: width 130, height 34). */
+export const NODE_WIDTH = 130;
+export const NODE_HEIGHT = 34;
+
+/** Node chrome (legacy `.RootCustomNode`). */
+export const NODE_STYLE = {
+  bg: "#202020",
+  border: "#4f6b86", // --pastel-blue-darken10 (legacy border = pastel-blue -10%)
+  selectedBorder: "rgb(30, 161, 255)", // $pastel-pink in solar-system-node.scss
+  selectedShadow: "0 0 10px #9a1af1c2",
+  shadow: "0 0 5px rgba(45,45,45,0.5)",
+} as const;
+
+/**
+ * Per-status node tint (legacy `.eve-system-status-*` blocks): border colour and a
+ * directional background gradient over the #202020 base.
+ */
+export const STATUS_NODE_STYLES: Record<number, { border?: string; gradient?: string }> = {
+  0: {},
+  1: { border: "#79b52f", gradient: "linear-gradient(45deg, rgba(160,250,86,0.21), transparent)" }, // home
+  2: { border: "#2b8b2a", gradient: "linear-gradient(275deg, rgba(34,104,32,0.5), transparent)" }, // friendly
+  3: { border: "#2ba4de", gradient: "linear-gradient(275deg, rgba(69,255,143,0.18), rgba(69,127,255,0.18))" }, // lookingFor
+  4: { gradient: "linear-gradient(275deg, rgba(144,101,24,0.65), transparent)" }, // warning
+  5: { gradient: "linear-gradient(275deg, rgba(180,57,255,0.42), transparent)" }, // target
+  6: { gradient: "linear-gradient(275deg, rgba(213,64,64,0.65), transparent)" }, // dangerous
+};
+
+/** Short wormhole-class labels for the statics row (legacy `wormholeClasses.json`). */
+export const WORMHOLE_CLASS_SHORT: Record<number, string> = {
+  [-1]: "CCP",
+  1: "C1",
+  2: "C2",
+  3: "C3",
+  4: "C4",
+  5: "C5",
+  6: "C6",
+  7: "HS",
+  8: "LS",
+  9: "NS",
+  10: "CCP",
+  11: "CCP",
+  12: "T",
+  13: "C13",
+  14: "D",
+  15: "D",
+  16: "D",
+  17: "D",
+  18: "D",
+  19: "A1",
+  20: "A2",
+  21: "A3",
+  22: "A4",
+  23: "A5",
+  24: "CCP",
+  25: "P",
+  10100: "N",
+};
+
+export function getWormholeClassShort(classId: number | null | undefined): string | null {
+  if (classId == null) return null;
+  return WORMHOLE_CLASS_SHORT[classId] ?? null;
+}
+
+/**
+ * Class-title text colour (legacy `getSystemClassStyles`): known space → security
+ * gradient colour, wormhole space → wormhole-class colour, specials → own colour.
+ */
+export function getClassTitleColor(
+  systemClass: number | null | undefined,
+  security: string | null | undefined,
+): string {
+  if (systemClass == null) return NEUTRAL_COLOR;
+  if (isKnownSpace(systemClass)) return getSecurityColor(security);
+  if (isWormholeSpace(systemClass)) return WORMHOLE_CLASS_COLORS[systemClass] ?? NEUTRAL_COLOR;
+  return SPECIAL_COLORS[systemClass] ?? NEUTRAL_COLOR;
+}
+
+/** Wormhole effect square colours (legacy `--eve-effect-*`). */
+export const EFFECT_COLORS: Record<string, string> = {
+  Pulsar: "#40aef5",
+  Magnetar: "#f058f8",
+  "Wolf-Rayet Star": "#ef7843",
+  "Black Hole": "#1b1b1b",
+  "Cataclysmic Variable": "#ffea90",
+  "Red Giant": "#fd3c3c",
+  "Dazh Liminality Locus": "#ff6464",
+  "Imperial Stellar Observatory": "#6991ce",
+  "State Stellar Observatory": "#6991ce",
+  "Republic Stellar Observatory": "#6991ce",
+  "Federal Stellar Observatory": "#6991ce",
+};
+
+/** Edge back-path colours (legacy `.EdgePathBack`). */
+export const EDGE_BACK_COLORS = {
+  wormhole: "#80a5c5",
+  time1: "#f11ab2", // 1h lifetime
+  time4: "#a654e3", // 4h lifetime
+  gate: "#9aff40",
+  bridge: "#9aff40",
+} as const;
+
+/** Edge front-path colours (legacy `.EdgePathFront`). */
+export const EDGE_FRONT_COLORS = {
+  normal: "#2c3844",
+  verge: "#af0000",
+  half: "#ffd700",
+  frigate: "#d4f0ff",
+  gateInner: "#1c1e15",
+  vergeHover: "#9d4c34",
+  halfHover: "#ec992c",
+  normalHover: "#4e5d6c",
+} as const;
+
+/** Ship-size label badge backgrounds (legacy `SHIP_SIZES_COLORS`). */
+export const SHIP_SIZE_BADGE_CLASSES: Record<number, string> = {
+  0: "bg-indigo-400", // Frigate
+  1: "bg-cyan-500", // Medium
+  3: "bg-lime-400", // Huge
+  4: "bg-red-400", // Capital
+};

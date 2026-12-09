@@ -92,13 +92,14 @@ defmodule WandererAppWeb.SpaController do
         case load_map_data(map, user) do
           {:ok, systems, connections} ->
             static_infos = load_static_infos(systems)
+            static_class_ids = load_static_class_map()
             structures = load_structures(systems, user)
 
             conn
             |> put_status(:ok)
             |> json(%{
               map: %{id: map.id, slug: map.slug, name: map.name},
-              systems: Enum.map(systems, &format_system(&1, static_infos)),
+              systems: Enum.map(systems, &format_system(&1, static_infos, static_class_ids)),
               connections: Enum.map(connections, &format_connection/1),
               structures: Enum.map(structures, &format_structure(&1, map.slug))
             })
@@ -266,7 +267,25 @@ defmodule WandererAppWeb.SpaController do
     }
   end
 
-  defp format_system(system, static_infos) do
+  # Wormhole signature name -> destination wormhole class id (numeric). Mirrors the
+  # legacy `sortWHClasses` resolution: SDE statics are signature names (e.g. "A239")
+  # that resolve through the wormhole type's `dest` (e.g. "c2") to a class id (2).
+  # Unresolvable names are dropped; the SPA colours each chip by class id.
+  defp load_static_class_map do
+    with {:ok, types} when is_list(types) <- CachedInfo.get_wormhole_types(),
+         {:ok, classes} when is_list(classes) <- CachedInfo.get_wormhole_classes() do
+      class_id_by_key = Map.new(classes, &{&1.id, &1.wormhole_class_id})
+
+      Map.new(types, fn type ->
+        dest_key = type.dest |> List.wrap() |> List.first()
+        {type.name, Map.get(class_id_by_key, dest_key)}
+      end)
+    else
+      _ -> %{}
+    end
+  end
+
+  defp format_system(system, static_infos, static_class_ids) do
     info = Map.get(static_infos, system.solar_system_id)
 
     %{
@@ -289,6 +308,13 @@ defmodule WandererAppWeb.SpaController do
       security: info && info.security,
       class_title: info && info.class_title,
       statics: (info && info.statics) || [],
+      # Destination wormhole class ids of the statics, sorted by class id (the
+      # legacy node renders these as coloured C1/C2/… chips).
+      static_classes:
+        ((info && info.statics) || [])
+        |> Enum.map(&Map.get(static_class_ids, &1))
+        |> Enum.reject(&is_nil/1)
+        |> Enum.sort(),
       effect_name: info && info.effect_name,
       is_shattered: info && info.is_shattered,
       type_description: info && info.type_description,
