@@ -45,7 +45,9 @@ defmodule WandererApp.Ueberauth.Strategy.Eve.OAuth do
   """
   def authorize_url!(params \\ [], opts \\ []) do
     opts
-    |> Keyword.put(:redirect_uri, "#{WandererApp.Env.base_url()}/auth/eve/callback")
+    # put_new: an explicit redirect_uri (e.g. request-derived, see
+    # callback_url_from_conn/1 in the strategy) wins; WEB_APP_URL is the fallback.
+    |> Keyword.put_new(:redirect_uri, "#{WandererApp.Env.base_url()}/auth/eve/callback")
     |> client
     |> OAuth2.Client.authorize_url!(params)
   end

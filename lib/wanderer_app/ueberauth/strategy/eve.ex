@@ -53,7 +53,8 @@ defmodule WandererApp.Ueberauth.Strategy.Eve do
           [
             with_wallet: with_wallet,
             is_admin?: is_admin?,
-            tracking_pool: Keyword.get(opts, :tracking_pool)
+            tracking_pool: Keyword.get(opts, :tracking_pool),
+            redirect_uri: Keyword.get(opts, :redirect_uri)
           ],
           ttl: :timer.minutes(30)
         )
@@ -77,7 +78,11 @@ defmodule WandererApp.Ueberauth.Strategy.Eve do
         |> redirect!("/welcome")
 
       opts ->
-        params = [code: code]
+        # The token exchange must repeat the exact redirect_uri used at the
+        # authorize step (OAuth2 requirement). Prefer the one cached at
+        # authorize time; fall back to deriving it from this request.
+        redirect_uri = Keyword.get(opts, :redirect_uri) || callback_url_from_conn(conn)
+        params = [code: code, redirect_uri: redirect_uri]
 
         case WandererApp.Ueberauth.Strategy.Eve.OAuth.get_access_token(params, opts) do
           {:ok, token} ->
@@ -204,7 +209,7 @@ defmodule WandererApp.Ueberauth.Strategy.Eve do
     tracking_pool = WandererApp.Character.TrackingConfigUtils.get_active_pool!()
 
     base_options = [
-      redirect_uri: "#{WandererApp.Env.base_url()}/auth/eve/callback",
+      redirect_uri: callback_url_from_conn(conn),
       with_wallet: with_wallet,
       is_admin?: is_admin?,
       tracking_pool: tracking_pool
@@ -250,5 +255,32 @@ defmodule WandererApp.Ueberauth.Strategy.Eve do
       nil -> {false, nil}
       invite -> {true, invite.type}
     end
+  end
+
+  # Derive the SSO callback URL from the incoming request so one backend can
+  # serve several registered origins (e.g. http://localhost:8088 through a
+  # tunnel, http://192.168.1.4:3000 on the LAN). EVE Online validates the
+  # redirect_uri against the application registration, so a spoofed host is
+  # rejected by the SSO itself; the regex below only guards against header
+  # injection. Falls back to WEB_APP_URL when no usable Host header is present.
+  defp callback_url_from_conn(conn) do
+    with [host | _] <- Plug.Conn.get_req_header(conn, "host"),
+         true <- valid_host?(host),
+         scheme <- request_scheme(conn) do
+      "#{scheme}://#{host}/auth/eve/callback"
+    else
+      _ -> "#{WandererApp.Env.base_url()}/auth/eve/callback"
+    end
+  end
+
+  defp request_scheme(conn) do
+    case Plug.Conn.get_req_header(conn, "x-forwarded-proto") do
+      [proto | _] when proto in ~w(http https) -> proto
+      _ -> to_string(conn.scheme)
+    end
+  end
+
+  defp valid_host?(host) do
+    host =~ ~r/^[A-Za-z0-9.\-]+(:\d{1,5})?$/
   end
 end
