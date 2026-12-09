@@ -41,3 +41,8 @@ erl_crash.dump
 # Static artifacts - These should be fetched and built inside the Docker image
 /priv/static/assets/
 /priv/static/cache_manifest.json
+
+# Secrets - never send to the Docker build context
+wanderer-conf.env
+*.local.env
+.env
