@@ -29,11 +29,13 @@
 
 ## Phase 2 — Rebranding EVE Nova
 **Objectif :** l'instance locale porte l'identité EVE Nova (nom, titre, favicon, meta).
-- [ ] Renommer l'app : `config/config.exs`, `mix.exs`, templates, page titles
-- [ ] Favicon + logo EVE Nova (placeholder acceptable au début)
-- [ ] Metadonnées (og:title, description) « EVE Nova »
-- [ ] NE PAS toucher aux modules Elixir (noms de modules inchangés) — rebrand surface seulement
-- [ ] **Critère de fin :** navigation + onglets affichent « EVE Nova » partout
+- [x] Renommer l'app : titre de page `· EVE Nova` (`root.html.heex`) — `config/mix.exs` inchangés volontairement (noms de modules/OTP)
+- [x] Supprimer le Google Analytics upstream (`root.html.heex` + CSP `router.ex`)
+- [x] `site.webmanifest` → name/short_name « EVE Nova »
+- [ ] Favicon + logo EVE Nova (placeholder acceptable — à faire en polish Phase 7)
+- [ ] Metadonnées og:title/description « EVE Nova » (optionnel)
+- [x] NE PAS toucher aux modules Elixir — rebrand surface seulement
+- [ ] **Critère de fin :** navigation + onglets affichent « EVE Nova » partout *(titre fait ; favicon restant)*
 
 ## Phase 3 — Audit API & pont d'authentification
 **Objectif :** connaître 100 % de la surface API nécessaire à la SPA, et authentifier les utilisateurs navigateur via session cookie.
