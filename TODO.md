@@ -1,0 +1,126 @@
+# EVE Nova — To-Do List
+
+> Clone moderne de Wanderer (mapper EVE Online). Backend Elixir/Phoenix conservé,
+> frontend remplacé par une SPA React moderne, le tout testable en Docker.
+
+## Légende
+- [ ] À faire · [~] En cours · [x] Terminé
+- Chaque phase a un **Objectif** mesurable et un **Critère de fin**.
+
+---
+
+## Phase 0 — Initialisation du dépôt
+**Objectif :** repo EVE-Nova opérationnel, connecté à GitHub, historique upstream préservé.
+- [x] Cloner `wanderer-industries/wanderer` dans `D:\Projects\Wanderer`
+- [x] Remote `upstream` → wanderer (mises à jour futures du backend)
+- [x] Remote `origin` → `Antuto/EVE-Nova`
+- [ ] Commit initial + push baseline vers `origin/main`
+- [ ] Vérifier la config git (utilisateur, branch protection si besoin)
+
+## Phase 1 — Scaffold & Docker « marche dedans »
+**Objectif :** l'application upstream tourne en local via `docker compose`, sans modification de code.
+- [ ] Créer `docker-compose.yml` (wanderer + postgres:16-alpine + eve-route-builder)
+- [ ] Créer `wanderer-conf.env.example` (WEB_APP_URL, SECRET_KEY_BASE, CLOAK_KEY, EVE_CLIENT_ID/SECRET)
+- [ ] Ajouter `wanderer-conf.env` au `.gitignore` (le vrai secret n'est jamais commité)
+- [ ] Dockerfile wanderer : build de l'image locale (au lieu de `wandererltd/community-edition:latest`)
+- [ ] `docker compose up` → l'app répond sur `http://localhost:8000`
+- [ ] Migration + seeds exécutés, données ESI de base chargées
+- [ ] **Critère de fin :** login EVE SSO fonctionne en local, la carte s'affiche (UI legacy)
+
+## Phase 2 — Rebranding EVE Nova
+**Objectif :** l'instance locale porte l'identité EVE Nova (nom, titre, favicon, meta).
+- [ ] Renommer l'app : `config/config.exs`, `mix.exs`, templates, page titles
+- [ ] Favicon + logo EVE Nova (placeholder acceptable au début)
+- [ ] Metadonnées (og:title, description) « EVE Nova »
+- [ ] NE PAS toucher aux modules Elixir (noms de modules inchangés) — rebrand surface seulement
+- [ ] **Critère de fin :** navigation + onglets affichent « EVE Nova » partout
+
+## Phase 3 — Audit API & pont d'authentification
+**Objectif :** connaître 100 % de la surface API nécessaire à la SPA, et authentifier les utilisateurs navigateur via session cookie.
+- [ ] Inventaire des 78 LiveViews → liste des données/logique serveur utilisées
+- [ ] Inventaire des endpoints existants : `/api/v1` (AshJsonApi), `/api/map/*`, SSE, `/route/findClosest`, `/api/openapi`
+- [ ] Matrice « besoin SPA vs endpoint existant » → liste des gaps
+- [ ] Nouveau pipeline `:spa_session` : cookie de session Ueberauth accepté sur `/api/v1` (GET) + SSE, en remplacement de `CheckMapApiKey` pour les clients navigateur
+- [ ] Contrôleur `GET /api/v1/map_graph` : systèmes + connexions + structures en un seul payload
+- [ ] Proxy routes → `eve-route-builder:2001`
+- [ ] Contrôleurs manquants révélés par l'audit (filtres structures, ACL, invitations…)
+- [ ] Mettre à jour `/api/openapi` et le documenter
+- [ ] **Critère de fin :** un client navigateur avec session SSO peut appeler tous les endpoints requis (testé par curl/Postman)
+
+## Phase 4 — Bootstrap SPA (`nova-frontend/`)
+**Objectif :** coquille applicative moderne servie par Nginx, connectée au backend.
+- [ ] Créer `nova-frontend/` : Vite + React 18 + TypeScript + Tailwind + shadcn/ui
+- [ ] Structure : `api/` (client JSON:API + SSE), `routes/`, `components/`, `lib/`
+- [ ] Routage (react-router) : `/`, `/map`, `/structures`, `/characters`, `/settings`, `/acl`, `/routes`
+- [ ] Flux d'authentification : bouton « Login with EVE » → redirection SSO → retour de session
+- [ ] Client TanStack Query + gestion d'erreurs/loading
+- [ ] Shell : sidebar/navbar, thème sombre EVE (couleurs, typo)
+- [ ] `Dockerfile` nova-frontend : build node → static
+- [ ] `docker/nginx/` : sert le SPA + proxy `/api`, `/socket`, SSE vers `wanderer:8000` (no buffering, timeouts longs)
+- [ ] Ajouter `nova-web` (:3000) au compose, réseau `web`
+- [ ] **Critère de fin :** `http://localhost:3000` affiche le shell EVE Nova, login SSO fonctionnel, données réelles affichées
+
+## Phase 5 — Carte interactive
+**Objectif :** la carte EVE Nova est fonctionnelle et aussi belle que l'original, en mieux.
+- [ ] Intégrer reactflow (v12) dans `nova-frontend`
+- [ ] Rendu des systèmes solaires + connexions (jump) depuis `/api/v1/map_graph`
+- [ ] Icônes structures/positions (assets EVE depuis `wanderer-assets` ou CDN)
+- [ ] Pan/zoom/minimap, recherche de système, centrage
+- [ ] Panneaux de détail (système, station, structure) au clic
+- [ ] Filtres d'affichage (types de structures, corporations, alliances)
+- [ ] **Critère de fin :** carte navigable avec les mêmes données que l'UI legacy
+
+## Phase 6 — Temps réel (SSE)
+**Objectif :** les événements de la carte (destructions, mises à jour, pings) apparaissent en direct.
+- [ ] Client EventSource connecté au stream SSE via la session
+- [ ] Gestion reconnexion + reprise après coupure
+- [ ] Intégration à la carte : structures détruites/disparaisent, notifications toast
+- [ ] Indicateur « connecté / déconnecté » dans le shell
+- [ ] **Critère de fin :** un événement de test (ping ou destruction) apparaît en < 2 s sans rechargement
+
+## Phase 7 — Structures & Personnages
+**Objectif :** pages structures et personnages complètes.
+- [ ] Page `/structures` : liste, recherche, filtres (type, corp, alliance, système, sécurité)
+- [ ] Page détail structure : infos, historique, localisation sur la carte
+- [ ] Page `/characters` : sheet du personnage connecté (props, implants, wallet si accordé)
+- [ ] Localisations du personnage sur la carte (layer)
+- [ ] **Critère de fin :** parité fonctionnelle avec les pages legacy pour ces deux domaines
+
+## Phase 8 — ACL, Invitations & Paramètres
+**Objectif :** gestion complète de l'accès aux cartes et des préférences utilisateur.
+- [ ] Page `/acl` : liste des accès, ajout/suppression, rôles
+- [ ] Page invitations : générer/révoquer des invitations de carte
+- [ ] Page `/settings` : préférences utilisateur (thème, options carte, notifications)
+- [ ] **Critère de fin :** un utilisateur peut inviter un tiers, qui voit la carte après acceptation
+
+## Phase 9 — Jump Routes
+**Objectif :** calcul d'itinéraires intégré via eve-route-builder.
+- [ ] UI de recherche de route (système départ → système arrivée)
+- [ ] Appel au proxy backend → `eve-route-builder`
+- [ ] Affichage de l'itinéraire sur la carte (surlignage des sauts)
+- [ ] Cas limites : pas de route, route > N sauts, contraintes (lowsec, classe de système)
+- [ ] **Critère de fin :** route Jita → Amarr affichée et surlignée sur la carte
+
+## Phase 10 — Polish & durcissement
+**Objectif :** qualité production-ready pour le déploiement local/test.
+- [ ] Thème sombre EVE finalisé (palette, icônes, animations)
+- [ ] États vides / chargement / erreur partout
+- [ ] Responsive (desktop d'abord, mobile correct)
+- [ ] Healthchecks dans compose, redémarrage auto
+- [ ] Variables d'environnement documentées (README)
+- [ ] Nettoyage : retirer les LiveViews devenues inutiles (ou les garder en backup `/legacy`)
+- [ ] README EVE Nova : démarrage en 3 commandes
+- [ ] **Critère de fin :** `git clone && cp .env.example ... && docker compose up` → app complète fonctionnelle
+
+---
+
+## Hors périmètre V1 (plus tard)
+- Kill feed / killboard (`wanderer-kills`)
+- Webhooks / Discord
+- Détection d'intrusion avancée (exister côté backend, UI à prévoir)
+- Mobile app
+
+## Notes
+- `wanderer-conf.env` (secret EVE réel) = gitignoré, jamais commité.
+- Remote `upstream` conservé pour récupérer les correctifs backend au futur.
+- Le backend Elixir reste inchangé hors : pipeline `:spa_session`, nouveaux contrôleurs, rebrand surface.

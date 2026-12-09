@@ -1,0 +1,84 @@
+# EVE Nova — local development / testing stack
+#
+# Usage:
+#   1. cp wanderer-conf.env.example wanderer-conf.env  (then fill in real values)
+#   2. docker compose up --build
+#   3. Open http://localhost:8000
+#
+# Services:
+#   - wanderer          Phoenix backend (built from this repo)      -> :8000
+#   - wanderer_db       PostgreSQL 16                                -> internal
+#   - eve-route-builder Jump route calculator                       -> internal :2001
+#
+# V1 scope: no wanderer-kills (killboard) — disabled via env below.
+
+services:
+  eve-route-builder:
+    image: wandererltd/eve-route-builder:main
+    container_name: nova-route-builder
+    restart: unless-stopped
+    networks:
+      - backend
+    environment:
+      - PORT=2001
+
+  wanderer_db:
+    image: postgres:16-alpine
+    container_name: nova-db
+    restart: unless-stopped
+    networks:
+      - backend
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_PASSWORD=postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  wanderer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: eve-nova/wanderer:local
+    container_name: nova-wanderer
+    restart: unless-stopped
+    command: sh -c "sleep 10 && /app/entrypoint.sh db createdb && /app/entrypoint.sh db migrate && /app/entrypoint.sh run"
+    depends_on:
+      wanderer_db:
+        condition: service_healthy
+      eve-route-builder:
+        condition: service_started
+    networks:
+      - backend
+      - frontend
+    ports:
+      - "8000:8000"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@wanderer_db:5432/postgres
+      - CUSTOM_ROUTE_BASE_URL=http://eve-route-builder:2001
+      # V1 scope: killboard disabled, SSE enabled
+      - WANDERER_KILLS_SERVICE_ENABLED=false
+      - WANDERER_SSE_ENABLED=true
+      - WANDERER_WEBHOOKS_ENABLED=false
+      - PHX_SERVER=true
+      - ECTO_IPV6=false
+      - ERL_AFLAGS=-proto_dist inet6_tcp
+      - ERL_MAX_PORTS=1024
+    env_file:
+      - wanderer-conf.env
+
+volumes:
+  db-data:
+    driver: local
+
+networks:
+  backend:
+    internal: true
+  frontend:
