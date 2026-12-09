@@ -46,3 +46,9 @@ erl_crash.dump
 wanderer-conf.env
 *.local.env
 .env
+
+# SPA build artifacts - rebuilt inside the nova-web image (node:24-alpine).
+# Excluding these keeps the build context small and prevents a host (Windows)
+# node_modules from overwriting the Linux deps installed by `npm ci`.
+nova-frontend/node_modules/
+nova-frontend/dist/
