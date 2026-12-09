@@ -37,13 +37,17 @@
 
 ## Phase 3 — Audit API & pont d'authentification
 **Objectif :** connaître 100 % de la surface API nécessaire à la SPA, et authentifier les utilisateurs navigateur via session cookie.
-- [ ] Inventaire des 78 LiveViews → liste des données/logique serveur utilisées
-- [ ] Inventaire des endpoints existants : `/api/v1` (AshJsonApi), `/api/map/*`, SSE, `/route/findClosest`, `/api/openapi`
-- [ ] Matrice « besoin SPA vs endpoint existant » → liste des gaps
-- [ ] Nouveau pipeline `:spa_session` : cookie de session Ueberauth accepté sur `/api/v1` (GET) + SSE, en remplacement de `CheckMapApiKey` pour les clients navigateur
-- [ ] Contrôleur `GET /api/v1/map_graph` : systèmes + connexions + structures en un seul payload
-- [ ] Proxy routes → `eve-route-builder:2001`
-- [ ] Contrôleurs manquants révélés par l'audit (filtres structures, ACL, invitations…)
+- [x] Inventaire des LiveViews → `docs/api-audit.md` §4 (17 LiveViews, tous server-side)
+- [x] Inventaire des endpoints existants → `docs/api-audit.md` §1 (~90 routes, 14 pipelines, 3 générations d'API)
+- [x] Matrice « besoin SPA vs endpoint existant » → `docs/api-audit.md` §5 (20 fonctionnalités comparées)
+- [ ] **Gaps confirmés par l'audit (à implémenter) :**
+  - [ ] Pipeline `:spa_session` : cookie Ueberauth → acteur Ash `User` de confiance (pas `ActorWithMap{map: nil}` — piège `map_scoped.ex:6-8`)
+  - [ ] Auth SSE par query-param (EventSource ne peut pas envoyer de header Bearer)
+  - [ ] Endpoint « list my maps » (v1 `maps` index commenté, `index_v1` est un stub)
+  - [ ] Contrôleur `GET /api/v1/map_graph` : systèmes + connexions + structures en un payload
+  - [ ] Endpoint `/health` (scope vide réservé router.ex:380)
+  - [ ] CORS si SPA sur origine séparée (actuellement absent)
+- [ ] **À NE PAS utiliser :** `/api/versioned/*` (stubs retournant du faux data — audit §1.6)
 - [ ] Mettre à jour `/api/openapi` et le documenter
 - [ ] **Critère de fin :** un client navigateur avec session SSO peut appeler tous les endpoints requis (testé par curl/Postman)
 
