@@ -58,16 +58,17 @@
 
 ## Phase 4 — Bootstrap SPA (`nova-frontend/`)
 **Objectif :** coquille applicative moderne servie par Nginx, connectée au backend.
-- [ ] Créer `nova-frontend/` : Vite + React 18 + TypeScript + Tailwind + shadcn/ui
-- [ ] Structure : `api/` (client JSON:API + SSE), `routes/`, `components/`, `lib/`
-- [ ] Routage (react-router) : `/`, `/map`, `/structures`, `/characters`, `/settings`, `/acl`, `/routes`
-- [ ] Flux d'authentification : bouton « Login with EVE » → redirection SSO → retour de session
-- [ ] Client TanStack Query + gestion d'erreurs/loading
-- [ ] Shell : sidebar/navbar, thème sombre EVE (couleurs, typo)
-- [ ] `Dockerfile` nova-frontend : build node → static
-- [ ] `docker/nginx/` : sert le SPA + proxy `/api`, `/socket`, SSE vers `wanderer:8000` (no buffering, timeouts longs)
-- [ ] Ajouter `nova-web` (:3000) au compose, réseau `web`
-- [ ] **Critère de fin :** `http://localhost:3000` affiche le shell EVE Nova, login SSO fonctionnel, données réelles affichées
+- [x] Créer `nova-frontend/` : Vite + React 18 + TypeScript + Tailwind v4 + fondation shadcn/ui (Button/Card, `cn()`)
+- [x] Structure : `api/` (client typé `/api/spa` + contrats), `routes/`, `components/`, `hooks/`, `lib/`
+- [x] Routage (react-router) : `/` (liste des cartes), `/map/:slug` (placeholder Phase 5), catch-all → `/`
+- [~] Flux d'authentification : gate de session (loading/anonymous/error/authenticated) + bouton « Login with EVE » → `/auth/eve` ; *flux SSO complet = config `WEB_APP_URL` + callback :3000 à enregistrer chez EVE*
+- [x] Client TanStack Query (`useSession`, `useQuery` cartes/graphe) + gestion erreurs/loading
+- [x] Shell : sidebar (nav Maps/Structures/Characters/Routes/Settings), thème sombre EVE (`@theme` Tailwind v4), footer user + logout
+- [x] `nova-frontend/Dockerfile` : build node:24 → nginx:1.27 (multi-stage, contexte = racine du repo)
+- [x] `docker/nginx/nova.conf` : sert le SPA + proxy `/api` (SSE: no-buffer), `/auth`, `/live` vers `wanderer:8000`
+- [x] Ajouter `nova-web` (:3000) au compose, réseau `frontend`
+- [x] **Build local validé :** `npm install` + `npm run build` → `tsc` OK, bundle 242 kB (77 kB gzip)
+- [ ] **Critère de fin :** `http://localhost:3000` affiche le shell EVE Nova, login SSO fonctionnel, données réelles affichées *(shell à déployer + confirmer ; SSO = prérequis user)*
 
 ## Phase 5 — Carte interactive
 **Objectif :** la carte EVE Nova est fonctionnelle et aussi belle que l'original, en mieux.

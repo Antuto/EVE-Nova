@@ -1,0 +1,104 @@
+/**
+ * Typed contract for the EVE Nova SPA API (`/api/spa/*`).
+ *
+ * These mirror the hand-shaped JSON produced by `WandererAppWeb.SpaController`.
+ * Keeping the types here (rather than importing from the backend) gives the
+ * SPA a stable, explicit contract independent of the Elixir resources.
+ */
+
+export interface CharacterSummary {
+  id: string;
+  eve_id: string;
+  name: string;
+  online: boolean;
+  corporation_name: string | null;
+  alliance_name: string | null;
+  solar_system_id: number | null;
+  ship_name: string | null;
+}
+
+export interface SessionUser {
+  id: string;
+  hash: string;
+  role: "admin" | "user";
+  characters: CharacterSummary[];
+}
+
+export interface SessionResponse {
+  authenticated: true;
+  user: SessionUser;
+}
+
+export interface MapSummary {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  scope: string | null;
+}
+
+export interface MapsResponse {
+  maps: MapSummary[];
+}
+
+/** Boolean permission map from `WandererApp.Permissions.get_permissions/1`. */
+export interface MapPermissions {
+  admin_map: boolean;
+  manage_map: boolean;
+  view_system: boolean;
+  view_character: boolean;
+  view_connection: boolean;
+  add_system: boolean;
+  add_connection: boolean;
+  update_system: boolean;
+  track_character: boolean;
+  delete_connection: boolean;
+  delete_system: boolean;
+  lock_system: boolean;
+  add_acl: boolean;
+  delete_acl: boolean;
+  delete_map: boolean;
+}
+
+export interface MapDetailResponse {
+  map: MapSummary;
+  permissions: MapPermissions;
+}
+
+export interface MapSystem {
+  id: string;
+  solar_system_id: number;
+  name: string | null;
+  status: number | null;
+  visible: boolean;
+  locked: boolean;
+  position_x: number | null;
+  position_y: number | null;
+  tag: string | null;
+  description: string | null;
+  labels: string | null;
+  inserted_at: string;
+  updated_at: string;
+}
+
+export interface MapConnection {
+  id: string;
+  solar_system_source: number;
+  solar_system_target: number;
+  type: number | null;
+  time_status: number | null;
+  mass_status: number | null;
+  ship_size_type: number | null;
+  inserted_at: string;
+  updated_at: string;
+}
+
+export interface MapGraphResponse {
+  map: { id: string; slug: string; name: string };
+  systems: MapSystem[];
+  connections: MapConnection[];
+}
+
+export interface ApiError {
+  error: string;
+}

@@ -7,6 +7,7 @@
 #
 # Services:
 #   - wanderer          Phoenix backend (built from this repo)      -> :8000
+#   - nova-web          React SPA + Nginx (API/auth proxy)          -> :3000
 #   - wanderer_db       PostgreSQL 16                                -> internal
 #   - eve-route-builder Jump route calculator                       -> internal :2001
 #
@@ -73,6 +74,24 @@ services:
       - ERL_MAX_PORTS=1024
     env_file:
       - wanderer-conf.env
+
+  # React SPA served by Nginx. Proxies /api, /auth and /live to the Phoenix
+  # backend (same-origin from the browser's view, so the session cookie works
+  # without CORS). Build context is the repo root so the Dockerfile can reach
+  # both nova-frontend/ and docker/nginx/.
+  nova-web:
+    build:
+      context: .
+      dockerfile: nova-frontend/Dockerfile
+    image: eve-nova/nova-web:local
+    container_name: nova-web
+    restart: unless-stopped
+    networks:
+      - frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - wanderer
 
 volumes:
   db-data:
