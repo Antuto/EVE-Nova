@@ -1,57 +1,47 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MapView } from "@/components/map/map-view";
+import { demoGraph } from "@/demo/data";
+import { isDemoMode } from "@/demo/mode";
 
 /**
- * Map view — placeholder for Phase 5 (reactflow canvas).
- * For now it confirms the SPA can load a map's graph payload from the API.
+ * Map view — the interactive wormhole-first canvas (Phase 5).
+ *
+ * In dev demo mode (`?demo=1`) it renders a sample wormhole chain instead of
+ * hitting the API, so the canvas can be previewed without a backend or EVE SSO.
  */
 export function MapPage() {
   const { slug } = useParams<{ slug: string }>();
+  const demo = isDemoMode();
+
   const graphQuery = useQuery({
     queryKey: ["map-graph", slug],
     queryFn: () => api.mapGraph(slug!),
-    enabled: Boolean(slug),
+    enabled: Boolean(slug) && !demo,
   });
 
-  return (
-    <div className="mx-auto max-w-5xl p-8">
-      <Link to="/" className="text-sm text-nova-muted hover:text-nova-text">
-        ← Back to maps
-      </Link>
+  if (demo) {
+    return <MapView graph={demoGraph} />;
+  }
 
-      {graphQuery.isLoading && <p className="mt-4 text-sm text-nova-muted">Loading map…</p>}
+  if (graphQuery.isLoading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <p className="text-sm text-nova-muted">Loading map…</p>
+      </div>
+    );
+  }
 
-      {graphQuery.isError && (
-        <p className="mt-4 text-sm text-nova-danger">
+  if (graphQuery.isError || !graphQuery.data) {
+    return (
+      <div className="flex h-full items-center justify-center p-6">
+        <p className="text-sm text-nova-danger">
           Failed to load map: {(graphQuery.error as Error)?.message}
         </p>
-      )}
+      </div>
+    );
+  }
 
-      {graphQuery.data && (
-        <>
-          <header className="mt-4 mb-6">
-            <h1 className="text-2xl font-semibold tracking-tight">{graphQuery.data.map.name}</h1>
-            <p className="mt-1 text-sm text-nova-muted">
-              {graphQuery.data.systems.length} systems · {graphQuery.data.connections.length}{" "}
-              connections
-            </p>
-          </header>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Interactive map</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-nova-muted">
-                The reactflow canvas lands here in Phase 5. The graph payload is already loading
-                correctly from <code className="font-mono">/api/spa/maps/:slug/graph</code>.
-              </p>
-            </CardContent>
-          </Card>
-        </>
-      )}
-    </div>
-  );
+  return <MapView graph={graphQuery.data} />;
 }

@@ -6,7 +6,7 @@ A modern, self-hostable mapper for **EVE Online** — a ground-up frontend rebui
 
 | Sign in (live) | Wormhole map (design target) |
 | :---: | :---: |
-| ![EVE Nova sign-in screen](docs/screenshots/login.png) | ![EVE Nova wormhole map mockup](docs/screenshots/map-vision.png) |
+| ![EVE Nova sign-in screen](docs/screenshots/login.png) | ![EVE Nova wormhole map canvas](docs/screenshots/map-canvas-demo.png) |
 
 *Left: the current sign-in screen, served by the deployed SPA. Right: design mockup of the interactive map — a wormhole chain (C1→C6) with statics, signatures, structures, tracked characters and jump-route highlighting. Under construction.*
 

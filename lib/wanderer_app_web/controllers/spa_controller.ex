@@ -21,7 +21,8 @@ defmodule WandererAppWeb.SpaController do
   alias WandererApp.Maps
   alias WandererApp.MapRepo
   alias WandererApp.Permissions
-  alias WandererApp.Api.{MapSystem, MapConnection}
+  alias WandererApp.CachedInfo
+  alias WandererApp.Api.{MapSystem, MapConnection, MapSystemStructure}
 
   @doc """
   GET /api/spa/session — whoami.
@@ -90,12 +91,16 @@ defmodule WandererAppWeb.SpaController do
       {:ok, map} ->
         case load_map_data(map, user) do
           {:ok, systems, connections} ->
+            static_infos = load_static_infos(systems)
+            structures = load_structures(systems, user)
+
             conn
             |> put_status(:ok)
             |> json(%{
               map: %{id: map.id, slug: map.slug, name: map.name},
-              systems: Enum.map(systems, &format_system/1),
-              connections: Enum.map(connections, &format_connection/1)
+              systems: Enum.map(systems, &format_system(&1, static_infos)),
+              connections: Enum.map(connections, &format_connection/1),
+              structures: Enum.map(structures, &format_structure/1)
             })
 
           {:error, :internal} ->
@@ -155,6 +160,41 @@ defmodule WandererAppWeb.SpaController do
     end
   end
 
+  # Join static SDE data (system class, security, statics, effect) for each system
+  # by solar_system_id. CachedInfo loads and caches the whole solar-system table on
+  # first use, so this is one bulk load plus cheap per-system lookups. Returns a map
+  # keyed by solar_system_id; systems absent from the table map to nil (the SPA then
+  # falls back to neutral styling).
+  defp load_static_infos(systems) do
+    Map.new(systems, fn system ->
+      {system.solar_system_id, CachedInfo.get_system_static_info!(system.solar_system_id)}
+    end)
+  end
+
+  # Structures attached to any of the map's systems. Access is already guaranteed by
+  # fetch_authorized_map; the plain User actor satisfies MapScoped's trusted bypass.
+  defp load_structures(systems, user) do
+    system_ids = Enum.map(systems, & &1.id)
+
+    if system_ids == [] do
+      []
+    else
+      try do
+        MapSystemStructure
+        |> Ash.Query.filter(expr(system_id in ^system_ids))
+        |> Ash.read!(actor: user)
+      rescue
+        error ->
+          Logger.error(
+            "[SpaController] unexpected error loading structures: " <>
+              Exception.format(:error, error, __STACKTRACE__)
+          )
+
+          []
+      end
+    end
+  end
+
   defp not_found(conn) do
     conn
     |> put_status(:not_found)
@@ -186,7 +226,9 @@ defmodule WandererAppWeb.SpaController do
     }
   end
 
-  defp format_system(system) do
+  defp format_system(system, static_infos) do
+    info = Map.get(static_infos, system.solar_system_id)
+
     %{
       id: system.id,
       solar_system_id: system.solar_system_id,
@@ -200,7 +242,17 @@ defmodule WandererAppWeb.SpaController do
       description: system.description,
       labels: system.labels,
       inserted_at: system.inserted_at,
-      updated_at: system.updated_at
+      updated_at: system.updated_at,
+      # Static SDE data joined by solar_system_id (nil when the system is not in the
+      # solar-system table, e.g. a custom/off-grid system — SPA falls back to neutral).
+      system_class: info && info.system_class,
+      security: info && info.security,
+      class_title: info && info.class_title,
+      statics: (info && info.statics) || [],
+      effect_name: info && info.effect_name,
+      is_shattered: info && info.is_shattered,
+      type_description: info && info.type_description,
+      solar_system_name: info && info.solar_system_name
     }
   end
 
@@ -213,8 +265,24 @@ defmodule WandererAppWeb.SpaController do
       time_status: connection.time_status,
       mass_status: connection.mass_status,
       ship_size_type: connection.ship_size_type,
+      wormhole_type: connection.wormhole_type,
       inserted_at: connection.inserted_at,
       updated_at: connection.updated_at
+    }
+  end
+
+  defp format_structure(structure) do
+    %{
+      id: structure.id,
+      system_id: structure.system_id,
+      solar_system_id: structure.solar_system_id,
+      solar_system_name: structure.solar_system_name,
+      structure_type: structure.structure_type,
+      structure_type_id: structure.structure_type_id,
+      name: structure.name,
+      owner_name: structure.owner_name,
+      owner_ticker: structure.owner_ticker,
+      status: structure.status
     }
   end
 end

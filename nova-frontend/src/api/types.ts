@@ -79,6 +79,19 @@ export interface MapSystem {
   labels: string | null;
   inserted_at: string;
   updated_at: string;
+  /**
+   * Static SDE data joined by `solar_system_id` (from `map_solar_system_v2`).
+   * `null`/empty when the system is not in the solar-system table (custom or
+   * off-grid systems) — the canvas then falls back to neutral styling.
+   */
+  system_class: number | null;
+  security: string | null;
+  class_title: string | null;
+  statics: string[];
+  effect_name: string | null;
+  is_shattered: boolean | null;
+  type_description: string | null;
+  solar_system_name: string | null;
 }
 
 export interface MapConnection {
@@ -89,14 +102,31 @@ export interface MapConnection {
   time_status: number | null;
   mass_status: number | null;
   ship_size_type: number | null;
+  /** Wormhole signature name (e.g. "J123456"); null for gates/bridges. */
+  wormhole_type: string | null;
   inserted_at: string;
   updated_at: string;
+}
+
+/** A structure anchored in one of the map's systems. */
+export interface MapStructure {
+  id: string;
+  system_id: string;
+  solar_system_id: number;
+  solar_system_name: string | null;
+  structure_type: string | null;
+  structure_type_id: string | null;
+  name: string | null;
+  owner_name: string | null;
+  owner_ticker: string | null;
+  status: string | null;
 }
 
 export interface MapGraphResponse {
   map: { id: string; slug: string; name: string };
   systems: MapSystem[];
   connections: MapConnection[];
+  structures: MapStructure[];
 }
 
 export interface ApiError {
