@@ -14,16 +14,16 @@
 - [x] Cloner `wanderer-industries/wanderer` dans `D:\Projects\Wanderer`
 - [x] Remote `upstream` → wanderer (mises à jour futures du backend)
 - [x] Remote `origin` → `Antuto/EVE-Nova`
-- [ ] Commit initial + push baseline vers `origin/main`
-- [ ] Vérifier la config git (utilisateur, branch protection si besoin)
+- [x] Commit initial + push baseline vers `origin/main`
+- [x] Vérifier la config git (identité Antuto configurée, push OK)
 
 ## Phase 1 — Scaffold & Docker « marche dedans »
 **Objectif :** l'application upstream tourne en local via `docker compose`, sans modification de code.
-- [ ] Créer `docker-compose.yml` (wanderer + postgres:16-alpine + eve-route-builder)
-- [ ] Créer `wanderer-conf.env.example` (WEB_APP_URL, SECRET_KEY_BASE, CLOAK_KEY, EVE_CLIENT_ID/SECRET)
-- [ ] Ajouter `wanderer-conf.env` au `.gitignore` (le vrai secret n'est jamais commité)
-- [ ] Dockerfile wanderer : build de l'image locale (au lieu de `wandererltd/community-edition:latest`)
-- [ ] `docker compose up` → l'app répond sur `http://localhost:8000`
+- [x] Créer `docker-compose.yml` (wanderer + postgres:16-alpine + eve-route-builder)
+- [x] Créer `wanderer-conf.env.example` (WEB_APP_URL, SECRET_KEY_BASE, CLOAK_KEY, EVE_CLIENT_ID/SECRET)
+- [x] Ajouter `wanderer-conf.env` au `.gitignore` (le vrai secret n'est jamais commité)
+- [x] Dockerfile wanderer : build de l'image locale (au lieu de `wandererltd/community-edition:latest`)
+- [~] `docker compose up` → build en cours sur `nova-docker` (ia@192.168.1.4), log : `~/eve-nova/compose.log`
 - [ ] Migration + seeds exécutés, données ESI de base chargées
 - [ ] **Critère de fin :** login EVE SSO fonctionne en local, la carte s'affiche (UI legacy)
 
