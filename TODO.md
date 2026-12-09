@@ -50,7 +50,7 @@
   - [x] Endpoint « whoami » `GET /api/spa/session` (user + personnages, sans tokens sensibles)
   - [x] Endpoint « list my maps » `GET /api/spa/maps` (réutilise `Maps.get_available_maps/1`)
   - [x] Endpoint détail carte `GET /api/spa/maps/:slug` (+ mask de permissions via `Permissions.get_permissions/1`)
-  - [x] Endpoint graphe `GET /api/spa/maps/:slug/graph` (systèmes + connexions, forme identique à `MapSystemsConnectionsController` ; *structures = follow-up Phase 5*)
+  - [x] Endpoint graphe `GET /api/spa/maps/:slug/graph` (systèmes + connexions + structures + données SDE statiques ; Phase 5)
   - [ ] Auth SSE : `EventSource` envoie les cookies same-origin → adapter l'endpoint SSE existant (auth clé map) OU ajouter un stream session *(Phase 6)*
   - [ ] Endpoint `/health` (scope vide réservé router.ex:380) *(Phase 10 healthchecks compose)*
   - [x] CORS : **non requis** — Nginx proxy `/api` vers `:8000` (same-origin côté navigateur)
@@ -80,15 +80,18 @@
 
 ## Phase 5 — Carte interactive (wormholes d'abord)
 **Objectif :** la carte EVE Nova est fonctionnelle, wormhole-first, et aussi belle que l'original, en mieux.
-- [ ] Intégrer reactflow (v12) dans `nova-frontend`
-- [ ] Rendu des systèmes solaires + connexions depuis `/api/spa/maps/:slug/graph`
-- [ ] Couleurs par classe de sécurité (HS vert / LS ambre / NS rouge) et par classe de trou de ver (C1→C6, Pochven, Zarzakh)
-- [ ] Connexions de wormholes + statics connus (lignes pointillées or)
-- [ ] Marqueurs : signatures cosmiques, structures, positions des personnages suivis
-- [ ] Pan/zoom/minimap, recherche de système, centrage
-- [ ] Filtres d'affichage (classe de trou de ver, sécurité, signatures, structures)
-- [ ] Panneaux de détail (système, signature, structure) au clic
-- [ ] **Critère de fin :** chaîne de wormholes navigable avec les mêmes données que l'UI legacy
+- [x] Intégrer reactflow (`@xyflow/react@13.0.3`, ligne v12 API-compatible) dans `nova-frontend`
+- [x] Backend : `/api/spa/maps/:slug/graph` étendu — données SDE statiques par système (`system_class`, `security`, `statics`, `effect_name`, … via `CachedInfo.get_system_static_info!`), `wormhole_type` sur les connexions, structures (`MapSystemStructure`) — commit `538fc627`
+- [x] Rendu des systèmes solaires + connexions depuis `/api/spa/maps/:slug/graph` (nœuds/arêtes react-flow, nœud système personnalisé)
+- [x] Couleurs fidèles au legacy : port de `getBackgroundClass` + valeurs hex canoniques (`src/lib/map-classes.ts`) — C1→C6, Thera, C13 shattered, Drifter, Pochven, Zarzakh, dégradé de sécurité (1.0→0.0), neutre en repli
+- [x] Statics : badges dans le panneau de détail + statics SDE affichés par système ; connexions de wormholes colorées par type (wormhole/gate/bridge)
+- [x] Marqueurs : structures (losange orange sur le nœud + liste dans le panneau), personnages suivis présents dans le système (session)
+- [x] Pan/zoom/minimap/controls, recherche de système (dropdown + vol vers le nœud), centrage initial `fitView`
+- [x] Filtres d'affichage : puces de classe (C1→C6, specials, HS/LS/NS) avec toggle ; masquage des nœuds + arêtes
+- [x] Panneau de détail au clic : classe/sécurité/statut, effet, statics, structures, personnages, connexions (lifetime/masse/taille de navire)
+- [x] Mode démo dev-only (`npm run dev` + `?demo=1`) : chaîne C2→C6 fictive avec vrais noms/statics SDE (`src/demo/`) — capture réelle du canvas dans `docs/screenshots/map-canvas-demo.png`
+- [ ] **Reste (parity fine) :** signatures cosmiques en marqueurs dédiés, ligne pointillée or pour les statics, édition des statuts/labels depuis la carte (Phase 12), données réelles = seed SDE (`map_solar_system_v2`) à peupler
+- [~] **Critère de fin :** chaîne de wormholes navigable avec les mêmes données que l'UI legacy — *canvas construit + validé en démo et buildé ; reste = données réelles (seed SDE + login EVE)*
 
 ## Phase 6 — Temps réel (SSE)
 **Objectif :** les événements de la carte (destructions, mises à jour, pings) apparaissent en direct.
