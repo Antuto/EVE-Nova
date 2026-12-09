@@ -2,6 +2,8 @@
 
 > Clone moderne de Wanderer (mapper EVE Online). Backend Elixir/Phoenix conservé,
 > frontend remplacé par une SPA React moderne, le tout testable en Docker.
+> **Objectif : parité complète avec Wanderer — le mapping de wormholes (J-space)
+> au cœur : classes C1–C6, statics, signatures cosmiques, suivi de personnages.**
 
 ## Légende
 - [ ] À faire · [~] En cours · [x] Terminé
@@ -76,15 +78,17 @@
 - [ ] **ACTION USER :** retester le login sur `http://192.168.1.4:3000`. Si un autre scope est refusé, cocher les scopes demandés dans l'enregistrement de l'app sur [developers.eveonline.com](https://developers.eveonline.com) (le SSO exige que chaque scope demandé soit activé côté app).
 - [ ] **Critère de fin complet :** shell affiché dans un navigateur + login SSO fonctionnel + données réelles affichées *(shell déployé + config SSO prête + scope fix en cours de déploiement ; reste = re-test login user)*
 
-## Phase 5 — Carte interactive
-**Objectif :** la carte EVE Nova est fonctionnelle et aussi belle que l'original, en mieux.
+## Phase 5 — Carte interactive (wormholes d'abord)
+**Objectif :** la carte EVE Nova est fonctionnelle, wormhole-first, et aussi belle que l'original, en mieux.
 - [ ] Intégrer reactflow (v12) dans `nova-frontend`
-- [ ] Rendu des systèmes solaires + connexions (jump) depuis `/api/v1/map_graph`
-- [ ] Icônes structures/positions (assets EVE depuis `wanderer-assets` ou CDN)
+- [ ] Rendu des systèmes solaires + connexions depuis `/api/spa/maps/:slug/graph`
+- [ ] Couleurs par classe de sécurité (HS vert / LS ambre / NS rouge) et par classe de trou de ver (C1→C6, Pochven, Zarzakh)
+- [ ] Connexions de wormholes + statics connus (lignes pointillées or)
+- [ ] Marqueurs : signatures cosmiques, structures, positions des personnages suivis
 - [ ] Pan/zoom/minimap, recherche de système, centrage
-- [ ] Panneaux de détail (système, station, structure) au clic
-- [ ] Filtres d'affichage (types de structures, corporations, alliances)
-- [ ] **Critère de fin :** carte navigable avec les mêmes données que l'UI legacy
+- [ ] Filtres d'affichage (classe de trou de ver, sécurité, signatures, structures)
+- [ ] Panneaux de détail (système, signature, structure) au clic
+- [ ] **Critère de fin :** chaîne de wormholes navigable avec les mêmes données que l'UI legacy
 
 ## Phase 6 — Temps réel (SSE)
 **Objectif :** les événements de la carte (destructions, mises à jour, pings) apparaissent en direct.
@@ -129,12 +133,24 @@
 - [ ] README EVE Nova : démarrage en 3 commandes
 - [ ] **Critère de fin :** `git clone && cp .env.example ... && docker compose up` → app complète fonctionnelle
 
+## Phase 11 — Webhooks, Notifications & Audit
+**Objectif :** parité sur les intégrations et la traçabilité.
+- [ ] UI de gestion des webhooks par carte (création, test, suppression)
+- [ ] Notifications Discord (bot) pour les événements de carte
+- [ ] Feed d'activité / audit (qui a fait quoi, quand) + détection d'intrusion
+- [ ] **Critère de fin :** un webhook configuré reçoit un événement de test ; l'audit liste les actions récentes
+
+## Phase 12 — CRUD cartes, Import/Export & balayage de parité
+**Objectif :** cycle de vie complet des cartes + parité finale avec Wanderer.
+- [ ] Créer / dupliquer / supprimer / renommer une carte
+- [ ] Import / export de carte (formats wanderer)
+- [ ] Balayage de parité : parcourir chaque ligne du tableau « Feature parity » du README et la valider
+- [ ] **Critère de fin :** toutes les lignes « ✅ done » du README sont validées en conditions réelles
+
 ---
 
 ## Hors périmètre V1 (plus tard)
-- Kill feed / killboard (`wanderer-kills`)
-- Webhooks / Discord
-- Détection d'intrusion avancée (exister côté backend, UI à prévoir)
+- Kill feed / killboard (`wanderer-kills` — service séparé, hors repo principal)
 - Mobile app
 
 ## Notes

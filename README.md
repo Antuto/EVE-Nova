@@ -1,41 +1,76 @@
 # EVE Nova
 
-A modern, self-hostable mapper for **EVE Online** — a ground-up frontend rebuild of [Wanderer](https://wanderer.ltd/), pairing a brand-new React single-page app with the proven Elixir/Phoenix + Ash backend.
+A modern, self-hostable mapper for **EVE Online** — a ground-up frontend rebuild of [Wanderer](https://wanderer.ltd/) with one goal: **full feature parity with Wanderer, wormhole mapping first.** The proven Elixir/Phoenix + Ash backend is kept as-is; the legacy UI is replaced by a new React single-page app.
 
-> **Status:** 🚧 Early, active development. The backend API, EVE SSO and the SPA shell are deployed and working; the interactive map canvas is next on the roadmap.
+> **Status:** 🚧 Early, active development. Backend API, EVE SSO and the SPA shell are deployed and working. The interactive wormhole map is next on the roadmap.
 
-| Sign in (live) | Map view (design target) |
+| Sign in (live) | Wormhole map (design target) |
 | :---: | :---: |
-| ![EVE Nova sign-in screen](docs/screenshots/login.png) | ![EVE Nova map view mockup](docs/screenshots/map-vision.png) |
+| ![EVE Nova sign-in screen](docs/screenshots/login.png) | ![EVE Nova wormhole map mockup](docs/screenshots/map-vision.png) |
 
-*Left: the current sign-in screen, served by the deployed SPA. Right: design mockup of the interactive map — under construction.*
+*Left: the current sign-in screen, served by the deployed SPA. Right: design mockup of the interactive map — a wormhole chain (C1→C6) with statics, signatures, structures, tracked characters and jump-route highlighting. Under construction.*
 
 ## Why EVE Nova?
 
-- **Modern frontend** — the legacy UI is replaced by a React 18 + Vite + TypeScript + Tailwind CSS v4 single-page app.
-- **Proven backend kept** — Ash resources, ESI character tracking, the jump-route builder, ACL and invitations all stay as-is.
-- **Real-time by design** — Server-Sent Events will stream map updates to every client (on the roadmap).
+- **Full parity goal** — every Wanderer feature is tracked and targeted: maps, wormholes, signatures, structures, characters, routes, ACL, webhooks, real-time… (see the parity table below).
+- **Wormhole-first map** — the canvas is built around J-space: wormhole classes C1–C6, statics, cosmic signatures, security-status colouring, chain filtering.
+- **Modern frontend** — React 18 + Vite + TypeScript + Tailwind CSS v4 + react-flow, replacing the legacy LiveView/React hybrid UI.
+- **Proven backend kept** — Ash resources, ESI character tracking, the jump-route builder, ACL and invitations all stay.
+- **Real-time by design** — Server-Sent Events will stream map updates (systems, connections, signatures, characters) to every client.
 - **Self-host friendly** — one `docker compose up` and you are running.
 - **Multi-origin SSO** — the OAuth `redirect_uri` follows the origin you browse from; register each origin once and it just works.
 
-## Current status
+## Feature parity with Wanderer
 
-| Area | State |
-| --- | :---: |
-| Docker Compose stack (API, Postgres, route builder, SPA) | ✅ deployed |
-| EVE SSO login + session bridge to the SPA API | ✅ deployed |
-| Session-scoped JSON API (`/api/spa/*`) | ✅ deployed |
-| React SPA shell (login, map list, routing, dark theme) | ✅ deployed |
-| Interactive map canvas (react-flow) | 🚧 next |
-| Real-time map events (SSE) | 🚧 planned |
-| Invitations / ACL / settings UI | 🚧 planned |
+| Feature | Status | Where |
+| --- | :---: | --- |
+| EVE SSO login + browser session | ✅ done | Phase 3–4 |
+| Character authorize / SSO bridge to SPA API | ✅ done | Phase 3 |
+| Map list ("my maps") + map detail by slug | ✅ done | Phase 3 |
+| OpenAPI specs / Swagger UI | ✅ done | upstream |
+| Interactive map canvas (react-flow, pan/zoom) | 🚧 next | Phase 5 |
+| System & connection graph, class colours (HS/LS/NS, C1–C6, Pochven, Zarzakh) | 🚧 | Phase 5 |
+| Wormhole connections + known statics | 🚧 | Phase 5 |
+| Cosmic signatures & structures markers | 🚧 | Phase 5 + 7 |
+| Tracked character ship positions | 🚧 | Phase 5 + 7 |
+| Map filters (security, wormhole class, signatures…) | 🚧 | Phase 5 |
+| Real-time updates over SSE | 🚧 | Phase 6 |
+| Structures & signatures CRUD UI | 🚧 | Phase 7 |
+| Character tracking settings | 🚧 | Phase 7 |
+| ACL / access lists & invitations | 🚧 | Phase 8 |
+| Map settings & options (general, common, bots, import/export) | 🚧 | Phase 8 |
+| Jump routes & route finding UI | 🚧 | Phase 9 (route API already ✅) |
+| Webhooks management | 🚧 | Phase 11 |
+| Notifications (Discord etc.) | 🚧 | Phase 11 |
+| Audit / activity feed | 🚧 | Phase 11 |
+| Map CRUD (create / duplicate / delete) & import/export | 🚧 | Phase 12 |
+| Health endpoint for deploy tooling | 🚧 | Phase 10 |
+| Admin panel | 🔒 kept as LiveView | upstream |
+
+## Roadmap
+
+| Phase | Scope | State |
+| :---: | --- | :---: |
+| 0 | Repository setup, remotes, baseline | ✅ |
+| 1 | Docker Compose stack "running inside" | ✅ |
+| 2 | EVE Nova rebrand | ✅ |
+| 3 | API audit + session-auth bridge (`/api/spa/*`) | ✅ |
+| 4 | React SPA bootstrap + shell | ✅ |
+| 5 | Interactive wormhole map canvas | 🚧 next |
+| 6 | Real-time map events (SSE) | 🚧 |
+| 7 | Structures, signatures & characters UI | 🚧 |
+| 8 | ACL, invitations & map settings | 🚧 |
+| 9 | Jump routes & route finding | 🚧 |
+| 10 | Polish, health checks, CI hardening | 🚧 |
+| 11 | Webhooks, notifications & audit feed | 🚧 |
+| 12 | Map CRUD, import/export & parity sweep | 🚧 |
 
 ## Architecture
 
 ```
-┌─────────┐    http     ┌───────────────────────────────┐
+┌─────────    http     ┌───────────────────────────────┐
 │ Browser │ ──────────► │ nova-web (Nginx, :3000)       │
-└─────────┘             │  · React SPA (static bundle)  │
+└─────────             │  · React SPA (static bundle)  │
                         │  · /api  /auth  /live ────────┼──┐
                         └───────────────────────────────┘  │ same-origin
                                                             ▼ proxy
@@ -58,7 +93,7 @@ The SPA is served by Nginx which reverse-proxies `/api`, `/auth` and `/live` to 
 | Layer | Tools |
 | --- | --- |
 | **Backend** *(upstream, kept)* | Elixir · Phoenix · Ash Framework · PostgreSQL · Ueberauth (EVE SSO) · SSE |
-| **Frontend** *(new)* | React 18 · Vite 5 · TypeScript · Tailwind CSS v4 · shadcn/ui-style components · TanStack Query · react-router |
+| **Frontend** *(new)* | React 18 · Vite 5 · TypeScript · Tailwind CSS v4 · shadcn/ui-style components · TanStack Query · react-router · react-flow (map) |
 | **Infra** | Docker Compose — `nova-wanderer`, `nova-db`, `nova-route-builder`, `nova-web` |
 
 ## Quick start
