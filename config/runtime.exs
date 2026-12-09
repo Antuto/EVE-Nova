@@ -267,11 +267,14 @@ config :ueberauth, Ueberauth,
       {WandererApp.Ueberauth.Strategy.Eve,
        [
          default_scope:
-           "esi-location.read_location.v1 esi-location.read_ship_type.v1 esi-location.read_online.v1 esi-ui.write_waypoint.v1 esi-search.search_structures.v1",
+            System.get_env("EVE_DEFAULT_SCOPE") ||
+              "esi-location.read_location.v1 esi-location.read_ship_type.v1 esi-location.read_online.v1 esi-ui.write_waypoint.v1",
          wallet_scope:
-           "esi-location.read_location.v1 esi-location.read_ship_type.v1 esi-location.read_online.v1 esi-ui.write_waypoint.v1 esi-search.search_structures.v1 esi-wallet.read_character_wallet.v1",
+            System.get_env("EVE_WALLET_SCOPE") ||
+              "esi-location.read_location.v1 esi-location.read_ship_type.v1 esi-location.read_online.v1 esi-ui.write_waypoint.v1 esi-wallet.read_character_wallet.v1",
          admin_scope:
-           "esi-location.read_location.v1 esi-location.read_ship_type.v1 esi-location.read_online.v1 esi-ui.write_waypoint.v1 esi-search.search_structures.v1 esi-wallet.read_character_wallet.v1 esi-wallet.read_corporation_wallets.v1 esi-mail.send_mail.v1",
+            System.get_env("EVE_ADMIN_SCOPE") ||
+              "esi-location.read_location.v1 esi-location.read_ship_type.v1 esi-location.read_online.v1 esi-ui.write_waypoint.v1 esi-wallet.read_character_wallet.v1 esi-wallet.read_corporation_wallets.v1 esi-mail.send_mail.v1",
          callback_url: "#{web_app_url}/auth/eve/callback"
        ]}
   ]
