@@ -70,8 +70,9 @@
 - [x] **Build local validé :** `npm install` + `npm run build` → `tsc` OK, bundle 242 kB (77 kB gzip)
 - [x] **Shell déployé + servi :** `http://localhost:3000` → 200, title « EVE Nova », assets JS/CSS → 200, proxy `/api/spa/*` → backend (401 sans session) — validé via curl sur `nova-docker`
 - [x] **Config SSO orientée SPA :** `WEB_APP_URL=http://192.168.1.4:3000` (origine LAN) posé sur `nova-docker`, conteneur recréé ; `redirect_uri` vérifié = `http://192.168.1.4:3000/auth/eve/callback`. *(Le cookie de session est lié à l'origine : le login atterrit sur l'origine LAN. Un `redirect_uri` dynamique pour le vrai dual-origin localhost+LAN = follow-up backend à testé côté user.)*
-- [ ] **ACTION USER :** enregistrer `http://192.168.1.4:3000/auth/eve/callback` sur [developers.eveonline.com](https://developers.eveonline.com) (client `e39ffd87…`) — sans ça, EVE rejette le `redirect_uri`. Ensuite tester le login sur `http://192.168.1.4:3000`.
-- [ ] **Critère de fin complet :** shell affiché dans un navigateur + login SSO fonctionnel + données réelles affichées *(shell déployé + config SSO prête ; blocage = enregistrement callback user + validation navigateur)*
+- [x] **ACTION USER :** enregistrer `http://192.168.1.4:3000/auth/eve/callback` sur [developers.eveonline.com](https://developers.eveonline.com) — *fait (le `redirect_uri` est accepté ; l'erreur a évolué vers `invalid_scope`)*
+- [x] **Fix `invalid_scope` :** scope `esi-search.search_structures.v1` retiré des listes `default/wallet/admin_scope` (`config/config.exs` + `config/runtime.exs`, commit `50a6c8bc`) — le scope est rejeté par le SSO tant qu'il n'est pas coché dans l'enregistrement de l'app, et le backend n'appelle jamais `/characters/{id}/search/`. Scopes désormais surchargeables via `EVE_DEFAULT_SCOPE` / `EVE_WALLET_SCOPE` / `EVE_ADMIN_SCOPE`. *(Note : l'UI legacy `PageCharactersPage.tsx` propose encore ce scope en toggle — hors périmètre V1, mais le retoggle reproduirait l'erreur.)*
+- [ ] **Critère de fin complet :** shell affiché dans un navigateur + login SSO fonctionnel + données réelles affichées *(shell déployé + config SSO prête + scope fix en cours de déploiement ; reste = re-test login user)*
 
 ## Phase 5 — Carte interactive
 **Objectif :** la carte EVE Nova est fonctionnelle et aussi belle que l'original, en mieux.
