@@ -62,17 +62,13 @@ defmodule WandererAppWeb.Router do
     "https://unpkg.com",
     "https://cdn.jsdelivr.net",
     "https://w.appzi.io",
-    "https://www.googletagmanager.com",
     "https://cdnjs.cloudflare.com"
   ]
 
   # Define connect sources individually to ensure proper spacing
   @connect_src_values [
     "'self'",
-    "https://api.appzi.io",
-    "https://www.googletagmanager.com",
-    "https://www.google-analytics.com",
-    "https://*.google-analytics.com"
+    "https://api.appzi.io"
   ]
 
   # Define sandbox values individually to ensure proper spacing
