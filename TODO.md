@@ -95,11 +95,11 @@
 
 ## Phase 6 — Temps réel (SSE)
 **Objectif :** les événements de la carte (destructions, mises à jour, pings) apparaissent en direct.
-- [ ] Client EventSource connecté au stream SSE via la session
-- [ ] Gestion reconnexion + reprise après coupure
-- [ ] Intégration à la carte : structures détruites/disparaisent, notifications toast
-- [ ] Indicateur « connecté / déconnecté » dans le shell
-- [ ] **Critère de fin :** un événement de test (ping ou destruction) apparaît en < 2 s sans rechargement
+- [x] Client EventSource connecté au stream SSE via la session — nouvelle route `GET /api/spa/maps/:slug/events/stream` (pipeline `:spa_session`) + `SpaEventsController` (même format fil que `Api.EventsController`, clé client = `user:<id>` pour les limites `SseStreamManager`)
+- [x] Gestion reconnexion + reprise après coupure : reconnexion auto `EventSource` + backfill via `last_event_id` (query param OU header `Last-Event-ID` rejoué par le navigateur) + keepalive 30 s
+- [x] Intégration à la carte : tout événement invalide le query `map-graph` (rafraîchissement automatique) ; toasts pour les événements notables (system/connection/character/signature/kill)
+- [x] Indicateur « Live / Connecting… / Offline » dans la toolbar de la carte (dot vert/jaune/gris)
+- [ ] **Critère de fin :** un événement de test (ping ou destruction) apparaît en < 2 s sans rechargement *(code en place ; test E2E = données réelles + 2 clients, bloqué par seed vide / EVE SSO)*
 
 ## Phase 7 — Structures & Personnages
 **Objectif :** pages structures et personnages complètes.

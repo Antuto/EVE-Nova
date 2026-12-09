@@ -639,5 +639,8 @@ defmodule WandererAppWeb.Router do
     get "/maps", SpaController, :maps
     get "/maps/:slug", SpaController, :map
     get "/maps/:slug/graph", SpaController, :graph
+    # Session-authenticated SSE stream (Phase 6): same wire format as the external
+    # /api/maps/:map_identifier/events/stream, but cookie-based instead of API-key.
+    get "/maps/:slug/events/stream", SpaEventsController, :stream
   end
 end

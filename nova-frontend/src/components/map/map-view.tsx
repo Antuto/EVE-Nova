@@ -4,11 +4,14 @@ import { MapCanvas } from "./map-canvas";
 import { SystemDetailPanel } from "./system-detail-panel";
 import type { MapGraphResponse } from "@/api/types";
 import { useAppSession } from "@/hooks/session-context";
+import type { StreamStatus } from "@/hooks/use-event-stream";
 import { CLASS_INFO, getSystemColor } from "@/lib/map-classes";
 import { cn } from "@/lib/utils";
 
 interface MapViewProps {
   graph: MapGraphResponse;
+  /** Live SSE connection status (Phase 6); hidden when `disabled` (demo). */
+  liveStatus?: StreamStatus;
 }
 
 /**
@@ -16,7 +19,7 @@ interface MapViewProps {
  * and the system detail panel. All state (selection, filters, search) lives here;
  * `MapCanvas` stays a pure renderer.
  */
-export function MapView({ graph }: MapViewProps) {
+export function MapView({ graph, liveStatus }: MapViewProps) {
   const [selectedSystemId, setSelectedSystemId] = useState<string | null>(null);
   const [activeClasses, setActiveClasses] = useState<Set<number> | null>(null);
   const [search, setSearch] = useState("");
@@ -110,6 +113,30 @@ export function MapView({ graph }: MapViewProps) {
             </ul>
           )}
         </div>
+
+        {/* Live indicator (Phase 6) */}
+        {liveStatus && liveStatus !== "disabled" && (
+          <span
+            className="flex items-center gap-1.5 text-xs text-nova-muted"
+            title={
+              liveStatus === "connected"
+                ? "Live event stream connected"
+                : liveStatus === "connecting"
+                  ? "Connecting to live event stream…"
+                  : "Live event stream disconnected — retrying"
+            }
+          >
+            <span
+              className={cn(
+                "h-2 w-2 rounded-full",
+                liveStatus === "connected" && "bg-green-400",
+                liveStatus === "connecting" && "animate-pulse bg-yellow-400",
+                liveStatus === "disconnected" && "bg-nova-muted",
+              )}
+            />
+            {liveStatus === "connected" ? "Live" : liveStatus === "connecting" ? "Connecting…" : "Offline"}
+          </span>
+        )}
 
         {/* Class filter chips */}
         <div className="flex flex-wrap items-center gap-1.5">
