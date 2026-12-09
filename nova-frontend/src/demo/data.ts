@@ -122,6 +122,7 @@ function structure(
   return {
     id,
     system_id,
+    map_slug: "demo",
     solar_system_id,
     solar_system_name,
     structure_type,

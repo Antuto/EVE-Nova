@@ -4,6 +4,7 @@ import type {
   MapGraphResponse,
   MapsResponse,
   SessionResponse,
+  StructuresResponse,
 } from "./types";
 
 /**
@@ -59,6 +60,9 @@ export const api = {
 
   /** Systems + connections for a map (the map-rendering payload). */
   mapGraph: (slug: string) => request<MapGraphResponse>(`/maps/${encodeURIComponent(slug)}/graph`),
+
+  /** Structures across all the user's maps (+ the map list for names). */
+  structures: () => request<StructuresResponse>("/structures"),
 };
 
 /** Where the SPA sends the browser to start EVE SSO. Nginx proxies /auth to the backend. */

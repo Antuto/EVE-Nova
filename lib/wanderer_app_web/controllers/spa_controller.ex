@@ -78,11 +78,11 @@ defmodule WandererAppWeb.SpaController do
   end
 
   @doc """
-  GET /api/spa/maps/:slug/graph — systems + connections for a map in one payload.
+  GET /api/spa/maps/:slug/graph — systems + connections + structures for a map.
 
-  This is the SPA's map-rendering endpoint. Structures are loaded in a follow-up
-  (see TODO); systems + connections mirror the proven
-  `Api.MapSystemsConnectionsController` shape.
+  This is the SPA's map-rendering endpoint. Systems carry their static SDE data
+  (class/security/statics/effect) joined by `solar_system_id`; connections carry
+  `wormhole_type`. Shapes mirror the proven `Api.MapSystemsConnectionsController`.
   """
   def graph(conn, %{"slug" => slug}) do
     user = conn.assigns.current_user
@@ -100,7 +100,7 @@ defmodule WandererAppWeb.SpaController do
               map: %{id: map.id, slug: map.slug, name: map.name},
               systems: Enum.map(systems, &format_system(&1, static_infos)),
               connections: Enum.map(connections, &format_connection/1),
-              structures: Enum.map(structures, &format_structure/1)
+              structures: Enum.map(structures, &format_structure(&1, map.slug))
             })
 
           {:error, :internal} ->
@@ -112,6 +112,46 @@ defmodule WandererAppWeb.SpaController do
       :error ->
         not_found(conn)
     end
+  end
+
+  @doc """
+  GET /api/spa/structures — every structure anchored in a system of a map the
+  user can access, across all their maps (Phase 7 structures page).
+  """
+  def structures(conn, _params) do
+    user = conn.assigns.current_user
+    {:ok, available} = Maps.get_available_maps(user)
+    map_ids = Enum.map(available, & &1.id)
+    slug_by_map = Map.new(available, &{&1.id, &1.slug})
+
+    systems =
+      if map_ids == [] do
+        []
+      else
+        MapSystem
+        |> Ash.Query.filter(expr(map_id in ^map_ids))
+        |> Ash.read!(actor: user)
+      end
+
+    system_ids = Enum.map(systems, & &1.id)
+    slug_by_system = Map.new(systems, &{&1.id, Map.get(slug_by_map, &1.map_id)})
+
+    structures =
+      if system_ids == [] do
+        []
+      else
+        MapSystemStructure
+        |> Ash.Query.filter(expr(system_id in ^system_ids))
+        |> Ash.read!(actor: user)
+      end
+
+    conn
+    |> put_status(:ok)
+    |> json(%{
+      structures:
+        Enum.map(structures, fn st -> format_structure(st, Map.get(slug_by_system, st.system_id)) end),
+      maps: Enum.map(available, &map_summary/1)
+    })
   end
 
   # --- access control ---
@@ -271,10 +311,11 @@ defmodule WandererAppWeb.SpaController do
     }
   end
 
-  defp format_structure(structure) do
+  defp format_structure(structure, map_slug) do
     %{
       id: structure.id,
       system_id: structure.system_id,
+      map_slug: map_slug,
       solar_system_id: structure.solar_system_id,
       solar_system_name: structure.solar_system_name,
       structure_type: structure.structure_type,

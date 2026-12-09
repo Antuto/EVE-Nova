@@ -637,6 +637,8 @@ defmodule WandererAppWeb.Router do
 
     get "/session", SpaController, :session
     get "/maps", SpaController, :maps
+    # Cross-map structure list for the /structures page (Phase 7).
+    get "/structures", SpaController, :structures
     get "/maps/:slug", SpaController, :map
     get "/maps/:slug/graph", SpaController, :graph
     # Session-authenticated SSE stream (Phase 6): same wire format as the external

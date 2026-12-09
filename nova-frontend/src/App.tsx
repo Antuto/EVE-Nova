@@ -5,6 +5,8 @@ import { AppShell } from "@/components/layout/app-shell";
 import { LoginScreen } from "@/components/login-screen";
 import { Home } from "@/routes/home";
 import { MapPage } from "@/routes/map";
+import { StructuresPage } from "@/routes/structures";
+import { CharactersPage } from "@/routes/characters";
 import { mockSession } from "@/demo/mock-session";
 import { isDemoMode } from "@/demo/mode";
 
@@ -59,6 +61,8 @@ export default function App() {
         <Route element={<AppShell session={sessionData} />}>
           <Route index element={<Home />} />
           <Route path="map/:slug" element={<MapPage />} />
+          <Route path="structures" element={<StructuresPage />} />
+          <Route path="characters" element={<CharactersPage />} />
           {/* Legacy LiveView paths (e.g. /characters after SSO) fall back to home. */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

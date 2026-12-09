@@ -103,11 +103,13 @@
 
 ## Phase 7 — Structures & Personnages
 **Objectif :** pages structures et personnages complètes.
-- [ ] Page `/structures` : liste, recherche, filtres (type, corp, alliance, système, sécurité)
-- [ ] Page détail structure : infos, historique, localisation sur la carte
-- [ ] Page `/characters` : sheet du personnage connecté (props, implants, wallet si accordé)
-- [ ] Localisations du personnage sur la carte (layer)
-- [ ] **Critère de fin :** parité fonctionnelle avec les pages legacy pour ces deux domaines
+- [x] Backend : `GET /api/spa/structures` (toutes les structures des maps accessibles + liste des maps, `map_slug` par structure pour les deep links)
+- [x] Page `/structures` : tableau (nom, type, système, map, owner+ticker, statut), recherche texte, filtre par map, lien vers la carte propriétaire
+- [x] Page `/characters` (V1) : cartes des personnages suivis (présence, corp/alliance, système, navire) via la session
+- [ ] Page détail structure : historique + localisation sur la carte *(parity fine, Phase 12)*
+- [ ] Sheet personnage complet : props/implants/wallet (proxy ESI) *(parity fine, Phase 12)*
+- [ ] Layer « personnages » sur la carte (marqueurs temps réel) *(dépend Phase 6 + trackers ESI)*
+- [~] **Critère de fin :** parité fonctionnelle avec les pages legacy pour ces deux domaines — *V1 liste+localisation en place ; sheet complet et layer carte = Phase 12*
 
 ## Phase 8 — ACL, Invitations & Paramètres
 **Objectif :** gestion complète de l'accès aux cartes et des préférences utilisateur.

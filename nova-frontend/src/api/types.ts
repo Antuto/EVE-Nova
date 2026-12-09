@@ -112,6 +112,8 @@ export interface MapConnection {
 export interface MapStructure {
   id: string;
   system_id: string;
+  /** Slug of the map the structure's system belongs to (for deep links). */
+  map_slug: string | null;
   solar_system_id: number;
   solar_system_name: string | null;
   structure_type: string | null;
@@ -120,6 +122,12 @@ export interface MapStructure {
   owner_name: string | null;
   owner_ticker: string | null;
   status: string | null;
+}
+
+/** `GET /api/spa/structures` — structures across all the user's maps. */
+export interface StructuresResponse {
+  structures: MapStructure[];
+  maps: MapSummary[];
 }
 
 export interface MapGraphResponse {
