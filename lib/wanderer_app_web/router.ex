@@ -239,6 +239,15 @@ defmodule WandererAppWeb.Router do
     # Future: Add rate limiting, advanced permissions, etc.
   end
 
+  # Session-based auth for the EVE Nova SPA (`/api/spa/*`). Accepts the Ueberauth
+  # browser session cookie and installs the user as a plain Ash actor (so the
+  # MapScoped.Trusted policy bypass applies). Distinct from the token-only
+  # :api_v1 pipeline; unauthenticated requests get 401 JSON, never an HTML redirect.
+  pipeline :spa_session do
+    plug :fetch_session
+    plug WandererAppWeb.Plugs.CheckSpaSession
+  end
+
   # pipeline :api_license_management do
   #   plug :authenticate_lm
   # end
@@ -619,5 +628,16 @@ defmodule WandererAppWeb.Router do
     # Authentication is handled by CheckJsonApiAuth which validates the Bearer
     # token against the map's API key.
     forward "/", WandererAppWeb.ApiV1Router
+  end
+
+  # EVE Nova SPA endpoints — browser-session authenticated (no map API key).
+  # See WandererAppWeb.SpaController and the :spa_session pipeline.
+  scope "/api/spa", WandererAppWeb do
+    pipe_through :spa_session
+
+    get "/session", SpaController, :session
+    get "/maps", SpaController, :maps
+    get "/maps/:slug", SpaController, :map
+    get "/maps/:slug/graph", SpaController, :graph
   end
 end

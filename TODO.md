@@ -23,9 +23,10 @@
 - [x] Créer `wanderer-conf.env.example` (WEB_APP_URL, SECRET_KEY_BASE, CLOAK_KEY, EVE_CLIENT_ID/SECRET)
 - [x] Ajouter `wanderer-conf.env` au `.gitignore` (le vrai secret n'est jamais commité)
 - [x] Dockerfile wanderer : build de l'image locale (au lieu de `wandererltd/community-edition:latest`)
-- [~] `docker compose up` → build en cours sur `nova-docker` (ia@192.168.1.4), log : `~/eve-nova/compose.log`
-- [ ] Migration + seeds exécutés, données ESI de base chargées
-- [ ] **Critère de fin :** login EVE SSO fonctionne en local, la carte s'affiche (UI legacy)
+- [x] `docker compose up` → app tourne sur `nova-docker` (ia@192.168.1.4), répond sur `:8000`
+- [x] Migrations exécutées au boot (seeds ESI non requis pour démarrer)
+- [~] **Critère de fin :** redirect SSO → `login.eveonline.com` OK (client_id + callback corrects) ; *login réel + carte = à confirmer par l'utilisateur dans un navigateur*
+- [ ] Note : `priv/static/site.webmanifest` resté « Wanderer » dans l'image (couche cache Docker sur `COPY priv`) — cosmétique, à corriger avec un rebuild `--no-cache`
 
 ## Phase 2 — Rebranding EVE Nova
 **Objectif :** l'instance locale porte l'identité EVE Nova (nom, titre, favicon, meta).
@@ -42,16 +43,18 @@
 - [x] Inventaire des LiveViews → `docs/api-audit.md` §4 (17 LiveViews, tous server-side)
 - [x] Inventaire des endpoints existants → `docs/api-audit.md` §1 (~90 routes, 14 pipelines, 3 générations d'API)
 - [x] Matrice « besoin SPA vs endpoint existant » → `docs/api-audit.md` §5 (20 fonctionnalités comparées)
-- [ ] **Gaps confirmés par l'audit (à implémenter) :**
-  - [ ] Pipeline `:spa_session` : cookie Ueberauth → acteur Ash `User` de confiance (pas `ActorWithMap{map: nil}` — piège `map_scoped.ex:6-8`)
-  - [ ] Auth SSE par query-param (EventSource ne peut pas envoyer de header Bearer)
-  - [ ] Endpoint « list my maps » (v1 `maps` index commenté, `index_v1` est un stub)
-  - [ ] Contrôleur `GET /api/v1/map_graph` : systèmes + connexions + structures en un payload
-  - [ ] Endpoint `/health` (scope vide réservé router.ex:380)
-  - [ ] CORS si SPA sur origine séparée (actuellement absent)
+- [x] **Gaps confirmés par l'audit — implémentés côté backend (compilation à valider via build Docker) :**
+  - [x] Pipeline `:spa_session` (`router.ex:246`) + plug `CheckSpaSession` : cookie Ueberauth → acteur Ash `User` **nu** de confiance (bypass `MapScoped.Trusted`), 401 JSON si non authentifié (jamais de redirect HTML)
+  - [x] Endpoint « whoami » `GET /api/spa/session` (user + personnages, sans tokens sensibles)
+  - [x] Endpoint « list my maps » `GET /api/spa/maps` (réutilise `Maps.get_available_maps/1`)
+  - [x] Endpoint détail carte `GET /api/spa/maps/:slug` (+ mask de permissions via `Permissions.get_permissions/1`)
+  - [x] Endpoint graphe `GET /api/spa/maps/:slug/graph` (systèmes + connexions, forme identique à `MapSystemsConnectionsController` ; *structures = follow-up Phase 5*)
+  - [ ] Auth SSE : `EventSource` envoie les cookies same-origin → adapter l'endpoint SSE existant (auth clé map) OU ajouter un stream session *(Phase 6)*
+  - [ ] Endpoint `/health` (scope vide réservé router.ex:380) *(Phase 10 healthchecks compose)*
+  - [x] CORS : **non requis** — Nginx proxy `/api` vers `:8000` (same-origin côté navigateur)
 - [ ] **À NE PAS utiliser :** `/api/versioned/*` (stubs retournant du faux data — audit §1.6)
-- [ ] Mettre à jour `/api/openapi` et le documenter
-- [ ] **Critère de fin :** un client navigateur avec session SSO peut appeler tous les endpoints requis (testé par curl/Postman)
+- [ ] Mettre à jour `/api/openapi` et le documenter *(optionnel, après Phase 5)*
+- [~] **Critère de fin :** un client navigateur avec session SSO peut appeler tous les endpoints requis — *code écrit, à valider par build + curl après rebuild distant*
 
 ## Phase 4 — Bootstrap SPA (`nova-frontend/`)
 **Objectif :** coquille applicative moderne servie par Nginx, connectée au backend.
