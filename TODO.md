@@ -69,7 +69,9 @@
 - [x] Ajouter `nova-web` (:3000) au compose, réseau `frontend`
 - [x] **Build local validé :** `npm install` + `npm run build` → `tsc` OK, bundle 242 kB (77 kB gzip)
 - [x] **Shell déployé + servi :** `http://localhost:3000` → 200, title « EVE Nova », assets JS/CSS → 200, proxy `/api/spa/*` → backend (401 sans session) — validé via curl sur `nova-docker`
-- [ ] **Critère de fin complet :** shell affiché dans un navigateur + login SSO fonctionnel + données réelles *(shell déployé ; validation navigateur + SSO = prérequis user : `WEB_APP_URL` → origine SPA + callback `:3000/auth/eve/callback` à enregistrer chez EVE)*
+- [x] **Config SSO orientée SPA :** `WEB_APP_URL=http://192.168.1.4:3000` (origine LAN) posé sur `nova-docker`, conteneur recréé ; `redirect_uri` vérifié = `http://192.168.1.4:3000/auth/eve/callback`. *(Le cookie de session est lié à l'origine : le login atterrit sur l'origine LAN. Un `redirect_uri` dynamique pour le vrai dual-origin localhost+LAN = follow-up backend à testé côté user.)*
+- [ ] **ACTION USER :** enregistrer `http://192.168.1.4:3000/auth/eve/callback` sur [developers.eveonline.com](https://developers.eveonline.com) (client `e39ffd87…`) — sans ça, EVE rejette le `redirect_uri`. Ensuite tester le login sur `http://192.168.1.4:3000`.
+- [ ] **Critère de fin complet :** shell affiché dans un navigateur + login SSO fonctionnel + données réelles affichées *(shell déployé + config SSO prête ; blocage = enregistrement callback user + validation navigateur)*
 
 ## Phase 5 — Carte interactive
 **Objectif :** la carte EVE Nova est fonctionnelle et aussi belle que l'original, en mieux.
